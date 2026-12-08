@@ -88,7 +88,12 @@ export function Button(props = {}) {
     press: { fill: Style.pressedFillFor(fg, accent) },
     radius: p.radius ?? Style.cornerRadius,
   }, row);
-  node.style.padding = `${vp + rT}px ${hp + rR}px ${vp + rB}px ${hp + rL}px`;
+  // QML: implicitHeight = row + paddings + reserved borders, and the row is
+  // vertically centred in whatever height the button ends up with.
+  const rowHeight = Math.max(icon ? lineHeight(iconSize) : 0, label ? lineHeight(fontSize) : 0);
+  node.style.padding = `0 ${hp + rR}px 0 ${hp + rL}px`;
+  node.style.height = px(rowHeight + vp * 2 + rT + rB);
+  node.style.boxSizing = "border-box";
   if (p.leftAlign) node.classList.add("qs-left-align");
   if (p.focusable) node.tabIndex = 0;
   node.style.setProperty("--qs-fill-dur", "120ms");

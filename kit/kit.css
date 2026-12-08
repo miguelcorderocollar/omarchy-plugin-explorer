@@ -144,6 +144,7 @@
 /* ---- Inputs ---------------------------------------------------------------- */
 .qs-input {
   all: unset;
+  box-sizing: border-box;
   display: block;
   width: 100%;
   min-width: 0;
@@ -217,3 +218,19 @@ button.qs-s { appearance: none; border: 0; margin: 0; background: none; font: in
 
 .qs-confirm-scrim { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 950; }
 .qs-confirm-button { cursor: pointer; }
+
+/* ---- Windows, cards, bar --------------------------------------------------- */
+.qs-card { display: flex; flex-direction: column; overflow: hidden; }
+.qs-window-frame { display: inline-block; }
+.qs-window-client { position: relative; overflow: hidden; display: flex; flex-direction: column; }
+.qs-bar { display: flex; align-items: center; justify-content: space-between; position: relative; }
+.qs-bar-section { display: flex; align-items: center; }
+.qs-bar-center { position: absolute; left: 50%; translate: -50% 0; }
+.qs-widgetbutton { cursor: pointer; flex-shrink: 0; }
+.qs-press-target { transition: scale 160ms var(--qs-ease); }
+.qs-pressable:active > .qs-press-target { scale: 0.9; }
+.qs-optical > .qs-text { transform: translateY(var(--qs-bl, 0px)); }
+
+/* Qt positioners and layouts skip zero-size children (no spacing for them);
+ * an empty layout is the common case. */
+:is(.qs-row, .qs-column, .qs-flow, .qs-grid, .qs-rowlayout, .qs-columnlayout) > :is(.qs-row, .qs-column, .qs-flow, .qs-grid, .qs-rowlayout, .qs-columnlayout):empty { display: none; }
