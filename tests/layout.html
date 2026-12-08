@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kit layout tests</title>
+<link rel="stylesheet" href="../kit/kit.css">
+<style>body { margin: 0; background: #222; color: #ddd; font: 12px monospace; } #stage { position: absolute; left: 0; top: 0; } pre { margin-top: 400px; }</style>
+</head>
+<body>
+<div id="stage"></div>
+<pre id="result">running</pre>
+<script type="module">
+// Geometry checks for the kit's QML layout vocabulary: each case builds a
+// tree, then compares child boxes (relative to the parent) with what QML
+// would compute. Run headless with scripts/layout-tests.py.
+import { readKnobs, tokensFor, themed } from "../kit/app.js";
+import { Item, Rectangle, Row, Column, RowLayout, ColumnLayout, Style } from "../kit/core.js";
+import { CursorSurface } from "../kit/controls.js";
+import { Badge } from "../kit/compose.js";
+
+const tokens = tokensFor({ ...readKnobs(""), theme: "tokyo-night", radius: 0, user: false });
+const stage = document.getElementById("stage");
+const box = () => Rectangle({ color: "red" });
+const cases = [];
+const check = (name, build, expect) => cases.push({ name, build, expect });
+
+// Item { width: 100; height: 60; Item { width: parent.width; height: 10; anchors.bottom: parent.bottom } }
+check("fill-width child anchored bottom (Item)",
+  () => Item({ width: 100, height: 60 }, Item({ id: "t", width: "fill", height: 10, anchors: { bottom: true } }, box())),
+  { x: 0, y: 50, w: 100, h: 10 });
+// same inside a CursorSurface (r3 OutputCell)
+check("fill-width child anchored bottom (CursorSurface)",
+  () => CursorSurface({ width: 100, height: 60, bordered: true }, Item({ id: "t", width: "fill", height: 10, anchors: { bottom: true } }, box())),
+  { x: 0, y: 50, w: 100, h: 10 });
+// anchors.left/right/bottom + margins: 2
+check("left+right+bottom stretch with margins",
+  () => CursorSurface({ width: 100, height: 60, bordered: true }, Item({ id: "t", height: 10, anchors: { left: true, right: true, bottom: true, margins: 2 } }, box())),
+  { x: 2, y: 48, w: 96, h: 10 });
+check("top+bottom stretch with margins",
+  () => Item({ width: 100, height: 60 }, Item({ id: "t", width: 20, anchors: { top: true, bottom: true, right: true, margins: 4 } }, box())),
+  { x: 76, y: 4, w: 20, h: 52 });
+check("anchors.fill + margins",
+  () => Item({ width: 100, height: 60 }, Item({ id: "t", anchors: { fill: true, margins: 5 } }, box())),
+  { x: 5, y: 5, w: 90, h: 50 });
+check("right + top + margins (Omatinta check badge)",
+  () => Item({ width: 88, height: 56 }, Badge({ id: "t", text: "✓", size: 18, anchors: { top: true, right: true, margins: 3 } })),
+  { x: 67, y: 3, w: 18, h: 18 });
+check("centerIn",
+  () => Item({ width: 100, height: 60 }, Item({ id: "t", width: 20, height: 10, anchors: { centerIn: true } }, box())),
+  { x: 40, y: 25, w: 20, h: 10 });
+check("bottom + right",
+  () => Item({ width: 100, height: 60 }, Item({ id: "t", width: 20, height: 10, anchors: { bottom: true, right: true } }, box())),
+  { x: 80, y: 50, w: 20, h: 10 });
+// RowLayout { height: 40; Item { Layout.fillWidth: true; height: 10 } } -> vertically centred
+check("RowLayout centres a fill-width child",
+  () => RowLayout({ width: 100, height: 40 }, [Item({ id: "t", Layout: { fillWidth: true }, height: 10 }, box())]),
+  { x: 0, y: 15, w: 100, h: 10 });
+// Row { Item { width: parent.width... } } keeps natural height at the top
+check("Row keeps a width:fill child at the top",
+  () => Row({ width: 100, height: 40 }, [Item({ id: "t", width: "fill", height: 10 }, box())]),
+  { x: 0, y: 0, w: 100, h: 10 });
+check("Column stretches width:fill",
+  () => Column({ width: 100 }, [Item({ id: "t", width: "fill", height: 10 }, box())]),
+  { x: 0, y: 0, w: 100, h: 10 });
+check("ColumnLayout stretches width:fill",
+  () => ColumnLayout({ width: 100 }, [Item({ id: "t", width: "fill", height: 10 }, box())]),
+  { x: 0, y: 0, w: 100, h: 10 });
+check("aspectRatio 16/9 from width",
+  () => Column({ width: 160 }, [Item({ id: "t", width: "fill", aspectRatio: 16 / 9 }, box())]),
+  { x: 0, y: 0, w: 160, h: 90 });
+check("inline Badge in a RowLayout",
+  () => RowLayout({ width: 100, height: 30, spacing: 4 }, [Badge({ id: "t", text: "1", size: 16, inline: true }), Item({ Layout: { fillWidth: true }, height: 4 })]),
+  { x: 0, y: 7, w: 16, h: 16 });
+
+const lines = [];
+let failed = 0;
+for (const c of cases) {
+  const host = themed(tokens, c.build, { background: false });
+  stage.replaceChildren(host);
+  const t = host.querySelector('[data-qml="t"]');
+  const parent = t?.parentElement;
+  if (!t) { lines.push(`FAIL ${c.name}: no target`); failed++; continue; }
+  const a = t.getBoundingClientRect(), b = parent.getBoundingClientRect();
+  const got = { x: Math.round(a.left - b.left), y: Math.round(a.top - b.top), w: Math.round(a.width), h: Math.round(a.height) };
+  const ok = Object.keys(c.expect).every((k) => Math.abs(got[k] - c.expect[k]) <= 0.5);
+  if (!ok) failed++;
+  lines.push(`${ok ? "PASS" : "FAIL"} ${c.name}: got ${JSON.stringify(got)}${ok ? "" : ` want ${JSON.stringify(c.expect)}`}`);
+}
+lines.push(failed ? `${failed} FAILED of ${cases.length}` : `ALL ${cases.length} PASSED`);
+document.getElementById("result").textContent = lines.join("\n");
+document.body.dataset.done = failed ? "fail" : "pass";
+</script>
+</body>
+</html>

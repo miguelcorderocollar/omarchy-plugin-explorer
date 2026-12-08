@@ -32,6 +32,8 @@
 .qs-item > [data-bottom] { align-self: end; }
 .qs-item > [data-fill-width] { justify-self: stretch; }
 .qs-item > [data-fill-height] { align-self: stretch; }
+.qs-item > [data-hstretch] { justify-self: stretch; }
+.qs-item > [data-vstretch] { align-self: stretch; }
 .qs-item:not([style*="height"]) { grid-template-rows: auto; }
 .qs-item:not([style*="width"]) { grid-template-columns: auto; }
 
@@ -45,6 +47,7 @@
 .qs-column > [data-right] { align-self: flex-end; }
 .qs-row > [data-fill-width] { flex: 1 1 0; min-width: 0; }
 .qs-column > [data-fill-width] { align-self: stretch; }
+.qs-column > [data-width-fill] { align-self: stretch; }
 
 /* ---- QtQuick.Layouts ------------------------------------------------------ */
 .qs-rowlayout { display: flex; flex-direction: row; align-items: center; position: relative; min-width: 0; }
@@ -52,6 +55,7 @@
 .qs-rowlayout > [data-fill-width] { flex: 1 1 0; min-width: 0; }
 .qs-rowlayout > [data-fill-height] { align-self: stretch; }
 .qs-columnlayout > [data-fill-width] { align-self: stretch; }
+.qs-columnlayout > [data-width-fill]:not([data-align]) { align-self: stretch; }
 .qs-columnlayout > [data-fill-height] { flex: 1 1 0; min-height: 0; }
 .qs-rowlayout > [data-align="top"] { align-self: flex-start; }
 .qs-rowlayout > [data-align="bottom"] { align-self: flex-end; }

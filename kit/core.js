@@ -154,7 +154,10 @@ export function item(node, p) {
   const w = p.width ?? p.implicitWidth;
   const h = p.height ?? p.implicitHeight;
   if (w !== undefined && w !== null) {
-    if (w === "fill" || w === "parent") { s.width = "100%"; s.alignSelf = s.alignSelf || "stretch"; s.minWidth = "0"; }
+    // `width: parent.width`. Columns also stretch the item (kit.css,
+    // [data-width-fill]); no inline align-self, which in an Item (a grid) or
+    // a Row would act on the vertical axis and override anchors.bottom.
+    if (w === "fill" || w === "parent") { s.width = "100%"; node.dataset.widthFill = "1"; s.minWidth = "0"; }
     else s.width = px(w);
     if (typeof w === "number") s.flexShrink = "0";
   }
@@ -180,7 +183,13 @@ export function item(node, p) {
     const m = L[side + "Margin"] ?? (L.margins !== undefined ? L.margins : undefined);
     if (m !== undefined) s["margin" + side[0].toUpperCase() + side.slice(1)] = px(m);
   }
+  // Anchors. An edge with no anchor on its axis behaves as anchored to the
+  // parent's left / top (x: 0, y: 0), so `leftMargin` / `topMargin` /
+  // `margins` apply there: port them as anchors.left / anchors.top. left +
+  // right (top + bottom) stretch the item between the edges, as in QML.
   const A = p.anchors || {};
+  if (A.left && A.right && !A.fill) { node.dataset.hstretch = "1"; s.width = ""; s.minWidth = "0"; }
+  if (A.top && A.bottom && !A.fill) { node.dataset.vstretch = "1"; s.height = ""; s.minHeight = "0"; }
   if (A.fill) node.dataset.anchor = "fill";
   else if (A.centerIn) node.dataset.anchor = "center";
   if (A.verticalCenter) node.dataset.vcenter = "1";
