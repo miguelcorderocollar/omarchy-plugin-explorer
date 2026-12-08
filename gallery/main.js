@@ -11,6 +11,7 @@ function render(knobs) {
   writeKnobs(knobs);
   app.replaceChildren();
   document.body.classList.toggle("ope-capture", knobs.capture);
+  document.body.classList.toggle("ope-capture-key", !!knobs.captureKey);
   if (!knobs.capture) app.appendChild(toolbar(knobs, render));
   const tokens = tokensFor(knobs);
   const win = themed(tokens, () => {

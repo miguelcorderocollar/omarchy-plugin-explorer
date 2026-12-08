@@ -4,7 +4,7 @@
 For each (theme, radius, base size) case it:
   1. renders Omarchy's own GalleryPanel.qml in an isolated, offscreen
      Quickshell profile (scripts/qmlprofile.py; never the live shell),
-  2. screenshots gallery.html?capture=1 with the same knobs in headless
+  2. screenshots gallery.html?capture=key with the same knobs in headless
      Chromium (served from 127.0.0.1 by a server this script starts and
      stops by PID),
   3. writes QML | HTML | diff side by side plus numbers to the output dir.
@@ -80,7 +80,7 @@ def chromium() -> str:
 
 
 def html_capture(base_url: str, theme: str, radius: int, base: int | None, out: Path, height: int = 6000) -> Path:
-    query = f"theme={theme}&radius={radius}&user=0&gaps=4&motion=0&capture=1" + (f"&base={base}" if base else "")
+    query = f"theme={theme}&radius={radius}&user=0&gaps=4&motion=0&capture=key" + (f"&base={base}" if base else "")
     profile = CACHE / "chromium-profile"
     profile.mkdir(parents=True, exist_ok=True)
     raw = out.with_suffix(".raw.png")
@@ -159,7 +159,7 @@ def omatinta_check(out_dir: Path) -> None:
     if not preview.exists():
         sys.exit(f"fidelity: {preview} not found")
     html = out_dir / "omatinta-baseline.html.png"
-    page = "workbench.html?round=omatinta-baseline&variant=current&theme=ethereal&radius=0&user=0&motion=0&capture=1&decor=0"
+    page = "workbench.html?round=omatinta-baseline&variant=current&theme=ethereal&radius=0&user=0&motion=0&capture=key&decor=0"
     profile = CACHE / "chromium-profile"
     profile.mkdir(parents=True, exist_ok=True)
     with serve(REPO) as url:

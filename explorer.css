@@ -13,12 +13,20 @@ html, body { margin: 0; background: var(--ope-bg); color: var(--ope-text); font:
 .ope-stage { padding: 24px; display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
 .ope-window { position: relative; overflow: hidden; flex-shrink: 0; }
 .ope-gallery-window { width: 720px; height: 760px; }
-body.ope-capture .ope-stage { padding: 0; }
-html:has(body.ope-capture), body.ope-capture { background: #ff00ff; }
+/* capture=1: neutral backdrop (exactly #18191c: scripts/shot.py crops on it);
+ * capture=key: magenta, no margin (scripts/fidelity.py crops on it). */
+html:has(body.ope-capture), body.ope-capture { background: #18191c; }
+body.ope-capture .ope-stage { padding: 16px; }
+html:has(body.ope-capture-key), body.ope-capture-key { background: #ff00ff; }
+body.ope-capture-key .ope-stage { padding: 0; }
+body.ope-capture .ope-caption { color: #b4b8c0; }
+body.ope-capture .ope-caption.ope-title { font-weight: 600; color: #e2e4e8; }
 .ope-caption { color: var(--ope-dim); font-size: 12px; margin: 0 0 6px; }
 .ope-round-notes { padding: 8px 14px; color: var(--ope-dim); border-bottom: 1px solid var(--ope-line); max-width: 110ch; }
 .ope-cell { display: flex; flex-direction: column; }
 .ope-notes { max-width: 60ch; margin-top: 8px; }
+.ope-notes.ope-notes-top { margin-top: 0; max-width: none; contain: inline-size; }
+.ope-cell { min-width: 0; }
 .ope-frame { background: transparent !important; }
 .ope-screen { position: relative; overflow: hidden; background: repeating-linear-gradient(135deg, #24262b 0 12px, #202226 12px 24px); }
 .ope-toolbar select[multiple] { vertical-align: top; }

@@ -24,7 +24,10 @@ export function readKnobs(search = location.search) {
     // harness renders without it).
     user: q.get("user") !== "0",
     motion: q.get("motion") !== "0",
-    capture: q.get("capture") === "1",
+    // capture=1: no explorer chrome, neutral backdrop (for sharing);
+    // capture=key: magenta backdrop and no margin (fidelity.py crops on it).
+    capture: q.get("capture") === "1" || q.get("capture") === "key",
+    captureKey: q.get("capture") === "key",
   };
 }
 

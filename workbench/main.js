@@ -5,7 +5,10 @@
 //   ?round=<id>&view=compare&variants=a,b,c         2–4 variants side by side
 //   ?round=<id>&view=matrix&variant=a&themes=x,y,z  one variant across themes
 // plus the shared knobs (theme, radius, base, user, motion) and
-// frame=<preset id> / zoom=<percent>. `capture=1` drops the explorer chrome.
+// frame=<preset id> / zoom=<percent>. `capture=1` drops the explorer chrome
+// (neutral backdrop; `capture=key` = magenta, for fidelity.py). In captures,
+// compare and matrix views keep a title strip per frame: labels=0 hides it,
+// labels=1 shows it in single view too, labels=notes adds the variant notes.
 import ROUNDS from "../mockups/index.js";
 import { THEMES, readKnobs, writeKnobs, tokensFor, themed, toolbar } from "../kit/app.js";
 import { Live, Style, Color, renderWith } from "../kit/core.js";
@@ -27,6 +30,7 @@ function params() {
     zoom: ((z) => (z > 0 && z <= 4 ? z * 100 : z || 100))(Number(q.get("zoom"))),
     // decor=0: window frames without the Hyprland border (bare client area).
     decor: q.get("decor") !== "0",
+    labels: q.get("labels") || "",
   };
 }
 
@@ -125,6 +129,7 @@ async function render(knobs) {
   const rerender = () => render(readKnobs());
   app.replaceChildren();
   document.body.classList.toggle("ope-capture", knobs.capture);
+  document.body.classList.toggle("ope-capture-key", !!knobs.captureKey);
   if (!knobs.capture) {
     app.appendChild(toolbar(knobs, render, controls(round, prm, knobs, rerender)));
     if (round.description) {
@@ -138,12 +143,15 @@ async function render(knobs) {
   stage.className = "ope-stage ope-" + prm.view;
   stage.style.zoom = String(prm.zoom / 100);
   const byId = (id) => round.variants.find((v) => v.id === id);
+  const showTitle = !knobs.capture || (prm.labels ? prm.labels !== "0" : prm.view !== "single");
+  const showNotes = !knobs.capture || prm.labels === "notes";
   const cell = (title, node, notes) => {
     const c = document.createElement("section");
     c.className = "ope-cell";
-    if (!knobs.capture) c.appendChild(label(title));
+    if (showTitle) { const t = label(title); t.classList.add("ope-title"); c.appendChild(t); }
+    if (notes && showNotes && knobs.capture) { const n = label(notes); n.classList.add("ope-notes", "ope-notes-top"); c.appendChild(n); }
     c.appendChild(node);
-    if (notes && !knobs.capture) { const n = label(notes); n.classList.add("ope-notes"); c.appendChild(n); }
+    if (notes && showNotes && !knobs.capture) { const n = label(notes); n.classList.add("ope-notes"); c.appendChild(n); }
     return c;
   };
   if (prm.view === "compare") {
