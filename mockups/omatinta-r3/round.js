@@ -1,4 +1,3 @@
-// Status strips sit at the top of each cell (anchors.bottom inside CursorSurface did not take; reported to the kit).
 // Omatinta redesign, round 3: Studio layout is settled (r2 variant a); this
 // round tests the real state model (README "Use"): outputs auto-save, a batch
 // stops on the first failure, save can fail separately, upscaling is a stage,
@@ -9,10 +8,10 @@
 // recipe summary row. Check &frame=window-760x850 and window-580x520.
 import { Color, Style, Measured, Item, Text, Row, Column, RowLayout, ColumnLayout, Flow, Grid, ScrollView, Image, Rectangle } from "../../kit/core.js";
 import { PanelActionButton, PanelSectionHeader, PanelSeparator, PanelToolTip, CursorSurface, ButtonGroup, FilterInput } from "../../kit/controls.js";
-import { Caption, ImageTile, AddTile, Badge, VerticalSeparator } from "../../kit/compose.js";
+import { Caption, ImageTile, AddTile, Badge, VerticalSeparator, SearchField } from "../../kit/compose.js";
 import { themeIds, themeInfo, paletteOf, wallpaperOf } from "../../kit/themes.js";
 import { rgba, color as qcolor } from "../../kit/qt.js";
-import { windowColor, fg, dim, titleOf, controlSize, ActionButton, IconAction, PromptInput, Section, demoAsset } from "../_shared/omatinta.js";
+import { windowColor, fg, dim, titleOf, controlSize, ActionButton, IconAction, PromptInput, Section, PaletteStrip, demoAsset } from "../_shared/omatinta.js";
 
 const asset = demoAsset; // mockups/_shared/assets/omatinta/
 const NAMES = { "source.png": "glaze_2.png", "ref-roadster.jpg": "roadster.jpg" };
@@ -69,13 +68,6 @@ const StatusWord = (o, size = Style.font.caption) => {
     Text({ text: o.upscaleFailed ? "Saved · not upscaled" : st.word, color: o.upscaleFailed ? Color.warning : st.color(), font: { pixelSize: size, bold: o.status === "failed" || o.status === "savefailed" } }),
   ] });
 };
-// Palette swatches with a hairline frame so white swatches read on light themes.
-function Palette(id, size = Style.space(8), keys = ["background", "foreground", "accent", "blue", "red"]) {
-  const pal = paletteOf(id);
-  const c = qcolor(fg());
-  return Rectangle({ color: "transparent", border: { width: 1, color: rgba(c.r, c.g, c.b, 0.3) }, width: size * keys.length + 2, height: size + 2 },
-    Row({ x: 1, y: 1, spacing: 0, children: keys.map((k) => Rectangle({ width: size, height: size, color: pal[k] || pal.foreground })) }));
-}
 const IndexBadge = (i, size = Style.space(16)) => Badge({ text: String(i + 1), size, anchors: null, color: Color.accent });
 
 // ---------------------------------------------------------------- header / footer
@@ -144,7 +136,7 @@ function SourceTray({ state, set }) {
   const w = Style.space(80), h = Style.space(45);
   if (!state.sources.length) return Column({ width: "fill", spacing: Style.spacing.sm, children: [
     AddTile({ width: "fill", height: Style.space(72), label: "Choose images · Ctrl+O", tooltipText: "Choose one or more source images" }),
-    SearchBox("Or paste an image path, then Enter", null, null),
+    SearchField({ width: "fill", placeholderText: "Or paste an image path, then Enter", iconText: "󰉋" }),
   ] });
   return Flow({ width: "fill", spacing: Style.spacing.sm, children: [
     ...state.sources.map((s, i) => Column({ spacing: Style.space(2), children: [
@@ -158,14 +150,6 @@ function SourceTray({ state, set }) {
   ] });
 }
 
-function SearchBox(placeholder, onText, leadingIcon = "󰍉") {
-  return CursorSurface({ width: "fill", height: controlSize(), foreground: fg(), bordered: true, children: [
-    RowLayout({ anchors: { fill: true, leftMargin: Style.spacing.controlPaddingX, rightMargin: Style.space(4) }, spacing: Style.spacing.sm, children: [
-      leadingIcon ? Text({ text: leadingIcon, color: dim(), font: { pixelSize: Style.font.body } }) : null,
-      Item({ Layout: { fillWidth: true } }, FilterInput({ width: "fill", color: fg(), onTextChanged: onText, ref: (n) => { n.placeholder = placeholder; } })),
-    ] }),
-  ] });
-}
 
 // A chosen target theme. All rows are targets; the accent bar + "References ›"
 // marks the one whose references are shown below (no selected fill).
@@ -179,7 +163,7 @@ function TargetRow({ state, set }, id) {
       Column({ Layout: { fillWidth: true }, spacing: Style.space(3), children: [
         Text({ text: titleOf(id), color: fg(), font: { pixelSize: Style.font.body, bold: true }, elide: Text.ElideRight, width: "fill" }),
         RowLayout({ width: "fill", spacing: Style.spacing.sm, children: [
-          Item({ width: Style.space(50), height: Style.space(10) }, Palette(id, Style.space(8)), PanelToolTip({ text: "Click a color to copy it" })),
+          Item({ width: Style.space(50), height: Style.space(10) }, PaletteStrip(id, Style.space(8), undefined, { framed: true }), PanelToolTip({ text: "Click a color to copy it" })),
           Caption(n ? `${n}/${REF_LIMIT} refs` : "no refs"),
         ] }),
       ] }),
@@ -195,7 +179,7 @@ function ThemeBrowser({ state, set }) {
   let grid;
   const filter = (q) => { for (const tile of grid.children) tile.style.display = !q || tile.dataset.title.includes(q.toLowerCase()) ? "" : "none"; };
   return Column({ width: "fill", spacing: Style.spacing.sm, children: [
-    SearchBox(`Filter ${themeIds().length} installed themes`, filter),
+    SearchField({ width: "fill", placeholderText: `Filter ${themeIds().length} installed themes`, onTextChanged: filter }),
     Measured({ width: "fill" }, ({ width }) => {
       // QML: columns: Math.max(3, Math.floor(width / Style.space(110)))
       const cols = Math.max(3, Math.floor(width / Style.space(110)));
@@ -206,7 +190,7 @@ function ThemeBrowser({ state, set }) {
           ImageTile({ source: wallpaperOf(id, 0), width: tileW, aspectRatio: 16 / 9, selected: on, badge: on ? "✓" : null,
             onClicked: () => set({ targets: on ? state.targets.filter((t) => t !== id) : [...state.targets, id] }) }),
           Text({ text: titleOf(id), color: fg(), font: { pixelSize: Style.font.caption, bold: on }, elide: Text.ElideRight, width: tileW }),
-          Palette(id, Math.floor((tileW - 2) / 5 / 2)),
+          PaletteStrip(id, Math.floor((tileW - 2) / 5 / 2), undefined, { framed: true }),
         ] });
         tile.dataset.title = titleOf(id).toLowerCase();
         return tile;
@@ -265,7 +249,7 @@ function OutputCell({ state, set }, key, w, h) {
   const current = state.current === key;
   const bad = !o.previous && (o.status === "failed" || o.status === "savefailed");
   const stripH = Math.ceil(1.32 * Style.font.caption) + Style.space(4);
-  const strip = Item({ width: "fill", height: stripH, anchors: { bottom: true, margins: Style.space(2) } }, [
+  const strip = Item({ height: stripH, anchors: { left: true, right: true, bottom: true, margins: Style.space(2) } }, [
     Rectangle({ color: rgba(Color.menu.background.r, Color.menu.background.g, Color.menu.background.b, 0.88), anchors: { fill: true } }),
     Item({ anchors: { centerIn: true } }, StatusWord(o)),
   ]);
@@ -288,7 +272,7 @@ function Batch(ctx, width) {
     Item({ width: headW, height: 1 }),
     ...state.targets.map((t) => Column({ width: cellW, spacing: Style.space(3), children: [
       Text({ text: titleOf(t), color: fg(), font: { pixelSize: Style.font.bodySmall, bold: true }, elide: Text.ElideRight, width: cellW }),
-      Palette(t, Style.space(6)),
+      PaletteStrip(t, Style.space(6), undefined, { framed: true }),
     ] })),
     ...state.sources.flatMap((s, i) => [
       Item({ width: headW, height: rowH(s) }, RowLayout({ anchors: { verticalCenter: true }, width: headW, spacing: Style.space(4), children: [
