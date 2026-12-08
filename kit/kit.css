@@ -1,0 +1,219 @@
+/* Omarchy Plugin Explorer — kit base styles.
+ * Only structure lives here. Every color, size and radius is computed from the
+ * ported Commons tokens in JS and written as inline CSS variables, so nothing
+ * in this file can drift from the theme. */
+
+.qs-root {
+  --qs-font: "JetBrainsMono Nerd Font", monospace;
+  --qs-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  font-family: var(--qs-font);
+  font-size: 12px;
+  font-kerning: none;
+  font-variant-ligatures: none;   /* Qt renders JetBrains Mono without ligatures by default */
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  color: var(--qs-foreground, #cacccc);
+  box-sizing: border-box;
+  line-height: normal;
+  cursor: default;
+  user-select: none;
+}
+.qs-root *, .qs-root *::before, .qs-root *::after { box-sizing: border-box; }
+.qs-root.qs-reduce-motion *, .qs-root.qs-reduce-motion *::before, .qs-root.qs-reduce-motion *::after { transition: none !important; animation: none !important; }
+
+/* ---- Item: children overlap at the origin, placed by anchors ------------- */
+.qs-item { display: grid; position: relative; grid-template: 100% / 100%; min-width: 0; min-height: 0; }
+.qs-item > * { grid-area: 1 / 1; justify-self: start; align-self: start; }
+.qs-item > [data-anchor="fill"] { justify-self: stretch; align-self: stretch; }
+.qs-item > [data-anchor="center"] { justify-self: center; align-self: center; }
+.qs-item > [data-vcenter] { align-self: center; }
+.qs-item > [data-hcenter] { justify-self: center; }
+.qs-item > [data-right] { justify-self: end; }
+.qs-item > [data-bottom] { align-self: end; }
+.qs-item > [data-fill-width] { justify-self: stretch; }
+.qs-item > [data-fill-height] { align-self: stretch; }
+.qs-item:not([style*="height"]) { grid-template-rows: auto; }
+.qs-item:not([style*="width"]) { grid-template-columns: auto; }
+
+/* ---- Positioners (Row / Column / Flow / Grid): no stretch, origin-aligned */
+.qs-row { display: flex; flex-direction: row; align-items: flex-start; position: relative; }
+.qs-column { display: flex; flex-direction: column; align-items: flex-start; position: relative; }
+.qs-flow { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; position: relative; }
+.qs-grid { display: grid; align-items: start; justify-items: start; position: relative; }
+.qs-row > [data-vcenter] { align-self: center; }
+.qs-column > [data-hcenter] { align-self: center; }
+.qs-column > [data-right] { align-self: flex-end; }
+.qs-row > [data-fill-width] { flex: 1 1 0; min-width: 0; }
+.qs-column > [data-fill-width] { align-self: stretch; }
+
+/* ---- QtQuick.Layouts ------------------------------------------------------ */
+.qs-rowlayout { display: flex; flex-direction: row; align-items: center; position: relative; min-width: 0; }
+.qs-columnlayout { display: flex; flex-direction: column; align-items: flex-start; position: relative; min-height: 0; }
+.qs-rowlayout > [data-fill-width] { flex: 1 1 0; min-width: 0; }
+.qs-rowlayout > [data-fill-height] { align-self: stretch; }
+.qs-columnlayout > [data-fill-width] { align-self: stretch; }
+.qs-columnlayout > [data-fill-height] { flex: 1 1 0; min-height: 0; }
+.qs-rowlayout > [data-align="top"] { align-self: flex-start; }
+.qs-rowlayout > [data-align="bottom"] { align-self: flex-end; }
+.qs-columnlayout > [data-align="right"] { align-self: flex-end; }
+.qs-columnlayout > [data-align="hcenter"], .qs-columnlayout > [data-align="center"] { align-self: center; }
+
+/* ---- Text ------------------------------------------------------------------ */
+.qs-text { transform: translateY(var(--qs-bl, 0px)); white-space: pre; font-family: inherit; overflow-wrap: normal; flex-shrink: 0; }
+.qs-wrap-word { white-space: pre-wrap; }
+.qs-wrap-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.qs-wrap-anywhere { white-space: pre-wrap; word-break: break-all; }
+.qs-elide { overflow: hidden; text-overflow: ellipsis; white-space: pre; flex-shrink: 1; min-width: 0; }
+.qs-clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+.qs-image { display: block; min-width: 0; min-height: 0; }
+
+/* ---- Surfaces: fill (::before) + border ring (::after) per state ----------- */
+.qs-s {
+  position: relative;
+  isolation: isolate;
+  --bg: var(--rest-bg); --bc: var(--rest-bc); --gb: var(--rest-gb); --fi: var(--rest-fi);
+  --bt: var(--rest-bt); --br: var(--rest-br); --bb: var(--rest-bb); --bl: var(--rest-bl);
+  --fg: var(--rest-fg, currentColor); --scale: var(--rest-scale, 1);
+}
+.qs-s::before, .qs-s::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.qs-s::before {
+  inset: var(--fi);
+  background-color: var(--bg);
+  background-image: var(--rest-bg-image, none);
+  border-radius: max(0px, calc(var(--radius, 0px) - var(--fi)));
+  transition: background-color var(--qs-fill-dur, 120ms) linear;
+}
+.qs-s::after {
+  inset: 0;
+  border-style: solid;
+  border-color: var(--bc);
+  border-width: var(--bt) var(--br) var(--bb) var(--bl);
+  border-radius: var(--radius, 0px);
+  background: var(--gb) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.qs-s.qs-hov:hover, .qs-s.qs-hov.qs-force-hover {
+  --bg: var(--hover-bg); --bc: var(--hover-bc); --gb: var(--hover-gb); --fi: var(--hover-fi);
+  --bt: var(--hover-bt); --br: var(--hover-br); --bb: var(--hover-bb); --bl: var(--hover-bl);
+  --fg: var(--hover-fg, var(--rest-fg, currentColor)); --scale: var(--hover-scale, 1);
+}
+.qs-s.qs-foc:focus, .qs-s.qs-focw:focus-within, .qs-s.qs-foc.qs-force-focus, .qs-s.qs-focw.qs-force-focus {
+  --bg: var(--focus-bg); --bc: var(--focus-bc); --gb: var(--focus-gb); --fi: var(--focus-fi);
+  --bt: var(--focus-bt); --br: var(--focus-br); --bb: var(--focus-bb); --bl: var(--focus-bl);
+  --fg: var(--focus-fg, var(--rest-fg, currentColor));
+}
+.qs-s.qs-prs:active, .qs-s.qs-prs.qs-force-press {
+  --bg: var(--press-bg); --scale: var(--press-scale, 1);
+}
+.qs-s:focus { outline: none; }
+.qs-disabled { pointer-events: none; }
+.qs-disabled .qs-tooltip { display: none; }
+
+/* ---- Tooltips (QQC ToolTip: centered above, 3px gap, 400ms delay) ---------- */
+.qs-tip-host { overflow: visible; }
+.qs-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  translate: -50% 0;
+  z-index: 1000;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  white-space: pre;
+  grid-area: auto;
+}
+.qs-tooltip.qs-tooltip-below { bottom: auto; top: calc(100% + 3px); }
+:hover > .qs-tooltip, .qs-tooltip.qs-tooltip-forced { visibility: visible; opacity: 1; }
+:not(:hover) > .qs-tooltip:not(.qs-tooltip-forced) { transition-delay: 0ms !important; }
+.qs-tooltip { transition: visibility 0s, opacity 0s; }
+
+/* ---- ScrollView ------------------------------------------------------------ */
+/* Qt's ScrollBar overlays content and hides when idle; a classic browser
+ * scrollbar would steal width, so it is hidden (wheel / keys still scroll). */
+.qs-scrollview { overflow-x: hidden; overflow-y: auto; scrollbar-width: none; display: block; min-height: 0; }
+.qs-scrollview-content { display: flex; flex-direction: column; align-items: stretch; width: 100%; }
+
+/* ---- Inputs ---------------------------------------------------------------- */
+.qs-input {
+  all: unset;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  caret-color: currentColor;
+  white-space: pre;
+  user-select: text;
+  cursor: text;
+}
+.qs-input::placeholder { color: var(--qs-placeholder); opacity: 1; }
+.qs-input::selection { background: var(--qs-selection); color: inherit; }
+textarea.qs-input { white-space: pre-wrap; resize: none; overflow: auto; }
+
+/* ---- Popups (Dropdown / SearchableDropdown / MultiSelect) ----------------- */
+.qs-popup { position: absolute; z-index: 900; display: none; }
+.qs-popup.qs-open { display: block; }
+.qs-popup-list { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
+
+/* ---- Motion ---------------------------------------------------------------- */
+.qs-press-scale { transition: transform 160ms var(--qs-ease); }
+.qs-press-scale:active { transform: scale(var(--press-scale-value, 0.97)); }
+@keyframes qs-spin { to { rotate: 360deg; } }
+.qs-spin { animation: qs-spin 900ms linear infinite; display: inline-block; }
+
+/* ---- Controls ------------------------------------------------------------- */
+button.qs-s { appearance: none; border: 0; margin: 0; background: none; font: inherit; color: inherit; text-align: inherit; }
+.qs-button { display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.qs-button.qs-left-align { justify-content: flex-start; }
+.qs-button-row { display: flex; align-items: center; min-width: 0; }
+.qs-press-scale { transform: scale(var(--scale, 1)); }
+.qs-actionbutton > .qs-text, .qs-herobutton > .qs-text { line-height: 1 !important; }
+
+.qs-slider { position: relative; flex-shrink: 0; touch-action: none; }
+.qs-slider-track { position: absolute; top: 50%; translate: 0 -50%; }
+.qs-slider-fill, .qs-slider-knob { transition: width 140ms cubic-bezier(0.33, 1, 0.68, 1), left 140ms cubic-bezier(0.33, 1, 0.68, 1), scale 110ms cubic-bezier(0.33, 1, 0.68, 1); }
+.qs-slider.qs-dragging .qs-slider-fill, .qs-slider.qs-dragging .qs-slider-knob { transition: scale 110ms cubic-bezier(0.33, 1, 0.68, 1); }
+.qs-slider-tick { position: absolute; top: 50%; translate: 0 -50%; }
+.qs-slider-knob { position: absolute; top: 50%; translate: 0 -50%; }
+.qs-slider:hover .qs-slider-knob, .qs-slider.qs-slider-active .qs-slider-knob, .qs-slider.qs-force-hover .qs-slider-knob { scale: 1.15; }
+
+.qs-textfield { display: flex; align-items: center; min-width: 0; cursor: text; }
+.qs-spinbox { display: flex; align-items: center; position: relative; }
+.qs-spin-indicator { position: absolute; right: 1px; width: 16px; height: 13px; cursor: default; }
+.qs-spin-up { top: 1px; }
+.qs-spin-down { top: 14px; }
+.qs-spin-indicator::before { content: ""; position: absolute; left: 4px; width: 8px; height: 4px; background: rgba(0, 0, 0, 0.71); }
+.qs-spin-up::before { top: 5px; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.qs-spin-down::before { top: 4px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+
+.qs-toggleswitch.qs-interactive { cursor: pointer; }
+.qs-switch-ring { visibility: hidden; }
+.qs-switch-ring.qs-shown, .qs-toggleswitch.qs-interactive:hover > .qs-switch-ring, .qs-toggleswitch.qs-force-hover > .qs-switch-ring { visibility: visible; }
+.qs-switch-track { position: relative; }
+.qs-switch-knob { position: absolute; transition: left 120ms cubic-bezier(0.33, 1, 0.68, 1), background-color 120ms linear; }
+
+.qs-toggle { display: flex; align-items: center; padding-block: var(--qs-toggle-pad); cursor: pointer; }
+.qs-toggle-row { display: flex; align-items: center; flex: 1 1 0; min-width: 0; }
+.qs-toggle-labels { flex: 1 1 0; min-width: 0; }
+
+.qs-dropdown-anchor { position: relative; width: 100%; }
+.qs-dropdown-trigger { width: 100%; cursor: pointer; }
+.qs-dropdown-trigger > .qs-text:not([data-right]) { justify-self: start; }
+.qs-popup-column.qs-open { display: flex; flex-direction: column; }
+.qs-popup-column { overflow: visible; }
+.qs-popup-area { overflow: visible; }
+.qs-popup-area > .qs-popup-list { overflow-y: auto; }
+.qs-option-row { flex-shrink: 0; cursor: pointer; }
+.qs-search-header .qs-row { align-items: stretch; }
+.qs-menurow { cursor: pointer; }
+
+.qs-confirm-scrim { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 950; }
+.qs-confirm-button { cursor: pointer; }
