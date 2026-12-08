@@ -2,4 +2,5 @@
 // Each round lives in mockups/<id>/round.js (see mockups/README.md).
 export default [
   { id: "omatinta-baseline", title: "Omatinta · current Generate view", load: () => import("./omatinta-baseline/round.js") },
+  { id: "omatinta-r1", title: "Omatinta · round 1 layouts", load: () => import("./omatinta-r1/round.js") },
 ];
