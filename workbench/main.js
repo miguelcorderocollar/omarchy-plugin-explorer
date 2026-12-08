@@ -24,7 +24,7 @@ function params() {
     variants: (q.get("variants") || "").split(",").filter(Boolean),
     themes: (q.get("themes") || "").split(",").filter(Boolean),
     frame: q.get("frame") || "",
-    zoom: Number(q.get("zoom") || 100),
+    zoom: ((z) => (z > 0 && z <= 4 ? z * 100 : z || 100))(Number(q.get("zoom"))),
     // decor=0: window frames without the Hyprland border (bare client area).
     decor: q.get("decor") !== "0",
   };
