@@ -18,6 +18,9 @@ Ground truth: `/usr/share/omarchy/shell/Ui/*.qml` and
 | `import { KeyboardPanel, PopupCard, Bar, … } from "../../kit/surfaces.js"` | `import qs.Ui` (+ `import Quickshell` for windows) |
 | `import { Item, Text, Row, Column, RowLayout, … } from "../../kit/core.js"` | `import QtQuick` + `import QtQuick.Layouts` |
 | `import { darker, rgba } from "../../kit/qt.js"` | `Qt.darker`, `Qt.rgba` |
+| `import { TextArea, ImageTile, … } from "../../kit/compose.js"` | the recipes under [Compositions](#compositions-kitcomposejs) (`import QtQuick.Controls as QQC` for TextArea) |
+| `import { themeInfo, paletteOf } from "../../kit/themes.js"` | data the app reads itself; see [Other themes' data](#other-themes-data-kitthemesjs) |
+| `import { ActionButton, … } from "../_shared/omatinta.js"` | the app's own QML files; see [App compositions](#app-compositions-mockups_shared) |
 
 ## Writing props
 
@@ -30,6 +33,9 @@ Ground truth: `/usr/share/omarchy/shell/Ui/*.qml` and
 | `anchors: { verticalCenter: true, right: true, rightMargin: 8 }` | `anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: 8` |
 | `anchors: { centerIn: true }` | `anchors.centerIn: parent` |
 | `width: "fill"` | `width: parent.width` |
+| `aspectRatio: 16 / 9` (with a width, no height) | `height: width * 9 / 16` (in a layout: `Layout.preferredHeight: width * 9 / 16`) |
+| `Measured({ Layout: { fillWidth: true } }, ({ width }) => …)` | no wrapper: give the item an `id` and bind children to `id.width` (`width: (pane.width - 3 * spacing) / 4`) |
+| `frame.width`, `frame.height` (variant ctx) | the window's size (`root.width` of the app window / `contentWidth` of a panel) |
 | `children: [ … ]` (or second argument) | child items |
 | `onClicked: () => …`, `onChanged: (v) => …` | `onClicked: …`, `onChanged: function(value) { … }` |
 | `visible: false` (item is not rendered) | `visible: false` |
@@ -105,16 +111,145 @@ states QML derives from the pointer or keyboard; delete them when porting.
 | `OpticalGlyph` | `OpticalGlyph` | ink-box scaling/centring via canvas `measureText` |
 | `SizedImage` | `SizedImage` | `url crop horizontalAlignment verticalAlignment` |
 
+## Compositions (`kit/compose.js`)
+
+Small assemblies of the pieces above that qs.Ui does not ship. Each is a
+fixed recipe: port it by pasting the QML below (as an inline component or a
+file in the app, e.g. `views/ImageTile.qml`) and mapping the props one to one.
+They are not upstream `qs.Ui` types, so name them in a variant's notes.
+
+**`Caption(text, props)`**
+
+```qml
+Text { textFormat: Text.PlainText; text: …; color: Commons.Color.muted
+  font.family: Commons.Style.font.family; font.pixelSize: Commons.Style.font.caption }
+```
+
+**`TextArea({ text, placeholderText, lines = 4, foreground, accent, readOnly, label, onTextChanged })`**
+— multi-line input in control chrome (Omatinta's `PromptInput.qml`).
+
+```qml
+QQC.ScrollView {
+  id: root
+  property int lines: 4
+  contentWidth: availableWidth
+  height: Math.ceil(metrics.lineSpacing * lines) + Commons.Style.spacing.inputPaddingY * 2
+  clip: true
+  FontMetrics { id: metrics; font.family: Commons.Style.font.family; font.pixelSize: Commons.Style.font.body }
+  QQC.TextArea {
+    id: area
+    width: root.availableWidth; wrapMode: Text.Wrap; textFormat: TextEdit.PlainText
+    color: foreground; selectionColor: Commons.Color.accent; selectedTextColor: Commons.Color.menu.background
+    font.family: Commons.Style.font.family; font.pixelSize: Commons.Style.font.body
+    placeholderText: …; Accessible.name: label
+    topPadding: Commons.Style.spacing.inputPaddingY; bottomPadding: Commons.Style.spacing.inputPaddingY
+    leftPadding: Commons.Style.spacing.controlPaddingX; rightPadding: Commons.Style.spacing.controlPaddingX
+    background: null
+    onTextChanged: if (activeFocus) root.edited(text)      // onTextChanged
+  }
+  background: BorderSurface {
+    color: Commons.Style.controlFill(area.activeFocus, area.hovered, foreground, Commons.Color.accent)
+    borderSpec: Commons.Border.controlSpec(area.activeFocus ? "focus" : "normal", foreground, Commons.Color.accent)
+    radius: Commons.Style.cornerRadius
+  }
+}
+```
+
+**`Badge({ text, size = Style.space(18), color = Color.accent, textColor = Color.menu.background, anchors })`**
+— default `anchors: { right: true, margins: Style.space(4) }`.
+
+```qml
+Rectangle {
+  width: Commons.Style.space(18); height: width; radius: width / 2; color: Commons.Color.accent
+  anchors.right: parent.right; anchors.top: parent.top; anchors.margins: Commons.Style.space(4)
+  Text { anchors.centerIn: parent; text: …; color: Commons.Color.menu.background
+    font.family: Commons.Style.font.family; font.pixelSize: Commons.Style.font.caption; font.bold: true }
+}
+```
+
+**`ImageTile({ source, width, height | aspectRatio, selected, fillMode = crop, inset = Style.space(2), badge, tooltipText, onClicked, children })`**
+— `badge` is a node or a string (→ `Badge`); `children` sit over the image.
+
+```qml
+CursorSurface {
+  id: tile
+  width: …; height: …                       // or height: width * 9 / 16
+  foreground: Commons.Color.menu.text; bordered: true
+  current: selected; hasCursor: hover.hovered
+  onClicked: …
+  Image { anchors.fill: parent; anchors.margins: Commons.Style.space(2)
+    source: …; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: width * 2 }
+  Badge { visible: …; text: … }               // the recipe above
+  HoverHandler { id: hover }
+  PanelToolTip { visible: hover.hovered && text !== ""; text: … }
+}
+```
+
+**`AddTile({ width, height | aspectRatio, label, iconText = "󰐕", tooltipText, onClicked })`**
+
+```qml
+CursorSurface {
+  width: …; height: …; foreground: Commons.Color.menu.text; bordered: true
+  hasCursor: hover.hovered; onClicked: …
+  Column { anchors.centerIn: parent; spacing: Commons.Style.space(2)
+    Text { anchors.horizontalCenter: parent.horizontalCenter; text: "󰐕"
+      color: Qt.darker(Commons.Color.menu.text, 1.4); font.family: Commons.Style.font.family; font.pixelSize: Commons.Style.font.icon }
+    Text { visible: text !== ""; anchors.horizontalCenter: parent.horizontalCenter; text: label   // Caption
+      color: Commons.Color.muted; font.family: Commons.Style.font.family; font.pixelSize: Commons.Style.font.caption }
+  }
+  HoverHandler { id: hover }
+  PanelToolTip { visible: hover.hovered; text: … }
+}
+```
+
+**`VerticalSeparator({ foreground, strength = 0.12 })`** — `PanelSeparator`'s tint on a 1px column.
+
+```qml
+Rectangle { Layout.fillHeight: true; width: 1
+  color: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.12) }
+```
+
+## Other themes' data (`kit/themes.js`)
+
+For UIs that show themes other than the active one (Omatinta's target
+themes, a theme picker). The kit reads generated data; a real app reads the
+theme folders itself (user themes in `~/.config/omarchy/themes/<id>/` shadow
+`$OMARCHY_PATH/themes/<id>/`).
+
+| HTML | QML / app side |
+| --- | --- |
+| `themeIds()` | list the two theme folders |
+| `paletteOf(id)` → `{ background, foreground, accent, urgent, warning, muted, blue, red, color0…, … }` (`"#rrggbb"`) | parse `<theme>/colors.toml` with the fallbacks of `Commons/Color.qml` (`foreground` ← `color7`, `background` ← `color0`, `accent` ← `color4`, `urgent` ← `red`/`color1`, `warning` ← `yellow`/`color3`, `muted` ← `color8`) |
+| `themeInfo(id)` → `{ title, mode, light, source, palette, preview, wallpapers: [{ name, file, url }] }` | `<theme>/preview.png`, `<theme>/backgrounds/*` sorted by name; `mode` from colors.toml |
+| `wallpaperOf(id, i)` | `backgrounds[i % count]` |
+
+Thumbnails (320 px wide, wallpapers cropped 16:9) come from
+`scripts/gen-theme-assets.py`; in QML use the original file with
+`sourceSize.width` instead.
+
+## App compositions (`mockups/_shared/`)
+
+An app's own wrappers, rebuilt once and shared by its rounds. Each export
+names the app file it mirrors; port by using that file.
+
+| `mockups/_shared/omatinta.js` | Omatinta (`~/dev/linux/omatinta/qml/views/`) |
+| --- | --- |
+| `ActionButton`, `IconAction`, `controlSize()` | `ActionButton.qml`, `IconAction.qml` |
+| `PromptInput(ctx, lines)` | `PromptInput.qml` (= the `TextArea` recipe) |
+| `ColorSwatch(color, copied)` | `ColorSwatch.qml` |
+| `SourceThumbnail({ path, src, index, count, onRemoved })` | the thumbnail delegate in `SourceImages.qml` |
+| `ReferenceTile({ src, picked, onToggled })` | the reference delegate in `GenerateForm.qml` |
+| `Section(title, children, trailing)` | `Column { RowLayout { PanelSectionHeader { Layout.fillWidth: true } … } … }` |
+| `PaletteStrip(id, size, keys)` | `Row { Repeater { model: keys; Rectangle { color: palette[modelData] } } }` over the theme's colors.toml |
+| `windowColor`, `fg`, `dim`, `titleOf` | `Commons.Color.menu.background` (alpha 1), `Commons.Color.menu.text`, `Qt.darker(…, 1.4)`, the theme's display name |
+
 ## Not in the kit (needs custom QML)
 
 Flag these in a round's notes; porting them is not mechanical.
 
-- **Multi-line text input.** There is no `qs.Ui` TextArea. Omatinta's
-  `PromptInput` wraps `QQC.TextArea` in a `QQC.ScrollView` with a
-  `BorderSurface` background; the baseline round shows how to mock it.
-- **Image thumbnails with selection badges, grids of tiles** (Omatinta's
-  reference tiles): compose from `BorderSurface` + `Image` + `Rectangle`;
-  QML needs the same composition by hand.
+- **Multi-line text input, image tiles, badges, add tiles, vertical
+  separators**: not `qs.Ui` types; use the [Compositions](#compositions-kitcomposejs)
+  and their recipes.
 - **Lists/scrolling with keyboard cursor models** (`ListView`,
   `PanelKeyCatcher`, `WheelScroll`, `PointerMoveGate`): the kit has none;
   mock rows with `CursorSurface` and pass `hasCursor` from state.
