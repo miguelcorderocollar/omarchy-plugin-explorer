@@ -1,0 +1,18 @@
+/* Explorer chrome (toolbar, stage, workbench). Not part of the kit: plain,
+ * neutral, and deliberately unlike Omarchy so it never reads as a mockup. */
+:root { color-scheme: dark; --ope-bg: #16171a; --ope-panel: #1f2125; --ope-line: #34373d; --ope-text: #d6d8dc; --ope-dim: #8b9099; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ope-bg); color: var(--ope-text); font: 13px/1.4 system-ui, sans-serif; }
+.ope-toolbar { position: sticky; top: 0; z-index: 2000; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 8px 14px; background: var(--ope-panel); border-bottom: 1px solid var(--ope-line); }
+.ope-toolbar label { display: inline-flex; gap: 6px; align-items: center; color: var(--ope-dim); }
+.ope-toolbar select, .ope-toolbar input[type=number], .ope-toolbar button { background: var(--ope-bg); color: var(--ope-text); border: 1px solid var(--ope-line); border-radius: 4px; padding: 3px 6px; font: inherit; }
+.ope-toolbar button { cursor: pointer; }
+.ope-toolbar button[aria-pressed=true] { border-color: var(--ope-text); }
+.ope-toolbar .ope-sep { width: 1px; align-self: stretch; background: var(--ope-line); }
+.ope-toolbar a { color: var(--ope-text); }
+.ope-stage { padding: 24px; display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+.ope-window { position: relative; overflow: hidden; flex-shrink: 0; }
+.ope-gallery-window { width: 720px; height: 760px; }
+body.ope-capture .ope-stage { padding: 0; }
+html:has(body.ope-capture), body.ope-capture { background: #ff00ff; }
+.ope-caption { color: var(--ope-dim); font-size: 12px; margin: 0 0 6px; }
