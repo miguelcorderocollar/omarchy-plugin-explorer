@@ -12,9 +12,9 @@ import { PanelActionButton, PanelSectionHeader, PanelSeparator, PanelToolTip, Cu
 import { Caption, ImageTile, AddTile, Badge, VerticalSeparator } from "../../kit/compose.js";
 import { themeIds, themeInfo, paletteOf, wallpaperOf } from "../../kit/themes.js";
 import { rgba, color as qcolor } from "../../kit/qt.js";
-import { windowColor, fg, dim, titleOf, controlSize, ActionButton, IconAction, PromptInput, Section } from "../_shared/omatinta.js";
+import { windowColor, fg, dim, titleOf, controlSize, ActionButton, IconAction, PromptInput, Section, demoAsset } from "../_shared/omatinta.js";
 
-const asset = (name) => new URL(`./assets/${name}`, import.meta.url).href;
+const asset = demoAsset; // mockups/_shared/assets/omatinta/
 const NAMES = { "source.png": "glaze_2.png", "ref-roadster.jpg": "roadster.jpg" };
 const nameOf = (s) => NAMES[s] || s;
 const REF_LIMIT = 4;

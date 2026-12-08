@@ -7,10 +7,13 @@ import { Color, Style, lineHeight, Item, Text, Column, RowLayout, ColumnLayout, 
 import { PanelSectionHeader, PanelSeparator, PanelToolTip, CursorSurface, TextField, Dropdown, MultiSelect } from "../../kit/controls.js";
 import { darker } from "../../kit/qt.js";
 import {
-  windowColor, ActionButton, IconAction, PromptInput, ColorSwatch, SourceThumbnail, ReferenceTile,
+  windowColor, ActionButton, IconAction, PromptInput, ColorSwatch, SourceThumbnail, ReferenceTile, demoAsset
 } from "../_shared/omatinta.js";
 
-const asset = (name) => new URL(`./assets/${name}`, import.meta.url).href;
+// Shared demo data, except the source thumbnail: a crop of Omatinta's
+// preview.png (the image it shipped with), kept so --omatinta compares like
+// with like. Other rounds use the clean _shared source.png.
+const asset = (name) => (name === "source.png" ? new URL("./assets/source-preview-crop.png", import.meta.url).href : demoAsset(name));
 const THEMES = ["catppuccin", "ethereal", "everforest", "gruvbox", "hackerman", "kanagawa", "matte-black", "nord", "osaka-jade", "ristretto", "rose-pine", "tokyo-night", "vantablack"];
 
 function AppHeader() {

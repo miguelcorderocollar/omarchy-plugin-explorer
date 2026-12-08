@@ -9,9 +9,9 @@ import { Color, Style, Measured, Item, Text, Row, Column, RowLayout, ColumnLayou
 import { PanelActionButton, PanelSectionHeader, PanelSeparator, PanelToolTip, CursorSurface, ButtonGroup, FilterInput } from "../../kit/controls.js";
 import { Caption, ImageTile, AddTile, Badge, VerticalSeparator, TextArea } from "../../kit/compose.js";
 import { themeIds, themeInfo, wallpaperOf } from "../../kit/themes.js";
-import { windowColor, fg, dim, titleOf, controlSize, ActionButton, IconAction, PromptInput, Section, PaletteStrip } from "../_shared/omatinta.js";
+import { windowColor, fg, dim, titleOf, controlSize, ActionButton, IconAction, PromptInput, Section, PaletteStrip, demoAsset } from "../_shared/omatinta.js";
 
-const asset = (name) => new URL(`./assets/${name}`, import.meta.url).href;
+const asset = demoAsset; // mockups/_shared/assets/omatinta/
 const NAMES = { "source.png": "glaze_2.png", "ref-roadster.jpg": "roadster.jpg" };
 const nameOf = (s) => NAMES[s] || s;
 const REF_LIMIT = 4;            // the selected model's reference limit (Settings → Generation)

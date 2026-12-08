@@ -6,7 +6,13 @@ import { Color, Style, Border, px, el, item, surface, Item, Text, Row, Column, R
 import { Button, PanelActionButton, PanelSectionHeader, PanelToolTip } from "../../kit/controls.js";
 import { TextArea, Badge } from "../../kit/compose.js";
 import { paletteOf, themeInfo } from "../../kit/themes.js";
-import { darker, rgba } from "../../kit/qt.js";
+import { darker, rgba, color as qcolor } from "../../kit/qt.js";
+
+// Demo data shared by every Omatinta round (mockups/_shared/assets/omatinta/):
+// source.png (clean source image), ref-*.jpg (ethereal backgrounds as style
+// references), result*.png/jpg (generated outputs). Add new demo images
+// here rather than to a round's own assets/.
+export const demoAsset = (name) => new URL(`./assets/omatinta/${name}`, import.meta.url).href;
 
 // The app window paints Color.menu.background at full alpha (AppContent.qml).
 export const windowColor = () => rgba(Color.menu.background.r, Color.menu.background.g, Color.menu.background.b, 1);
@@ -76,8 +82,17 @@ export const Section = (title, children, trailing) => Column({ width: "fill", sp
 ] });
 
 // A target theme's colors as a strip of squares (data: its colors.toml).
+// `framed`: a 1px hairline (foreground at 0.3) around the strip so swatches
+// that match the background (white on light themes) stay visible:
+//   Rectangle { color: "transparent"; border.width: 1; border.color: Qt.rgba(fg.r, fg.g, fg.b, 0.3)
+//     width: size * keys.length + 2; height: size + 2
+//     Row { x: 1; y: 1; Repeater { … } } }
 export const SWATCH_KEYS = ["background", "foreground", "accent", "blue", "red"];
-export function PaletteStrip(id, size = Style.space(10), keys = SWATCH_KEYS) {
+export function PaletteStrip(id, size = Style.space(10), keys = SWATCH_KEYS, { framed = false } = {}) {
   const pal = paletteOf(id);
-  return Row({ spacing: 0, children: keys.map((k) => Rectangle({ width: size, height: size, color: pal[k] || pal.foreground })) });
+  const swatches = keys.map((k) => Rectangle({ width: size, height: size, color: pal[k] || pal.foreground }));
+  if (!framed) return Row({ spacing: 0, children: swatches });
+  const c = qcolor(fg());
+  return Rectangle({ color: "transparent", border: { width: 1, color: rgba(c.r, c.g, c.b, 0.3) }, width: size * keys.length + 2, height: size + 2 },
+    Row({ x: 1, y: 1, spacing: 0, children: swatches }));
 }

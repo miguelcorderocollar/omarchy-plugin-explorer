@@ -7,10 +7,10 @@ import { PanelActionButton, PanelSectionHeader, PanelSeparator, PanelToolTip, Cu
 import { Caption, ImageTile, AddTile, VerticalSeparator } from "../../kit/compose.js";
 import { paletteOf, themeInfo } from "../../kit/themes.js";
 import {
-  windowColor, fg, dim, titleOf, controlSize, ActionButton, IconAction, PromptInput, Section, PaletteStrip,
+  windowColor, fg, dim, titleOf, controlSize, ActionButton, IconAction, PromptInput, Section, PaletteStrip, demoAsset
 } from "../_shared/omatinta.js";
 
-const asset = (name) => new URL(`./assets/${name}`, import.meta.url).href;
+const asset = demoAsset; // mockups/_shared/assets/omatinta/
 const THEMES = ["ethereal", "tokyo-night", "rose-pine", "catppuccin-latte", "nord", "gruvbox", "kanagawa", "everforest", "hackerman"];
 
 // ---------------------------------------------------------------- pieces
