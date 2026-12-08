@@ -14,7 +14,7 @@ scripts/fidelity.py --omatinta                        # baseline mockup vs omati
 scripts/fidelity.py --out docs/fidelity               # refresh the committed results
 ```
 
-## Results (2026-12-08, Omarchy 4.0.0.alpha)
+## Results (2026-12-08, omarchy 4.6.0-1)
 
 | Case | Heights (QML / HTML) | Pixels off by >24 | >64 | Image |
 | --- | --- | --- | --- | --- |
