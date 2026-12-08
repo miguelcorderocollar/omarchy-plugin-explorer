@@ -5,15 +5,16 @@
 //
 //   TextArea          multi-line input with kit control chrome (QQC TextArea glue)
 //   ImageTile         clickable image tile: CursorSurface + Image (+ Badge)
-//   Badge             small accent disc with a glyph or number
+//   Badge             small accent disc with a glyph or number (corner or inline)
 //   AddTile           dashed-role "add" tile: CursorSurface + glyph + caption
 //   VerticalSeparator PanelSeparator turned on its side (Rectangle glue)
+//   SearchField       TextField with a leading glyph (and optional trailing button)
 //   Caption           muted caption-size Text
 //
 // App-specific compositions (an app's own ActionButton etc.) live in
 // mockups/_shared/<app>.js.
 import { Color, Style, Border, px, el, item, surface, cssColor, lineHeight, normalize, flat, FONT_METRICS, Text, Column, Rectangle, Image } from "./core.js";
-import { CursorSurface, PanelToolTip } from "./controls.js";
+import { CursorSurface, PanelToolTip, TextField } from "./controls.js";
 import { darker, rgba, color as qcolor } from "./qt.js";
 
 // Text { color: Color.muted; font.pixelSize: Style.font.caption }
@@ -55,13 +56,18 @@ export function TextArea(props = {}) {
 }
 
 // Rectangle { width: size; height: size; radius: width / 2; color: Color.accent
-//   anchors.right: parent.right; anchors.margins: …
+//   anchors.top: parent.top; anchors.right: parent.right; anchors.margins: …
 //   Text { anchors.centerIn: parent; text; color: Color.menu.background; font.bold: true; font.pixelSize: Style.font.caption } }
+// Default: over the top-right corner of its parent (anchors { right, margins:
+// Style.space(4) }; top is implicit). Pass `anchors` to move it (e.g.
+// { bottom: true, margins }) or `inline: true` to use it as a plain layout
+// child (RowLayout / Row / Flow): no anchors, same as QML without anchors.*.
 export function Badge(props = {}) {
   const p = normalize(props);
   const size = p.size ?? Style.space(18);
+  const anchors = p.inline ? undefined : p.anchors === undefined ? { right: true, margins: Style.space(4) } : p.anchors ?? undefined;
   return Rectangle({ width: size, height: size, radius: size / 2, color: p.color ?? Color.accent,
-    anchors: p.anchors ?? { right: true, margins: Style.space(4) }, opacity: p.opacity, z: p.z },
+    anchors, Layout: p.Layout, opacity: p.opacity, z: p.z, id: p.id, visible: p.visible },
   Text({ text: String(p.text ?? ""), color: p.textColor ?? Color.menu.background, font: { bold: true, pixelSize: p.fontSize ?? Style.font.caption }, anchors: { centerIn: true } }));
 }
 
@@ -111,4 +117,44 @@ export function VerticalSeparator(props = {}) {
   const p = normalize(props);
   const c = qcolor(p.foreground ?? Color.menu.text);
   return Rectangle({ width: 1, color: rgba(c.r, c.g, c.b, p.strength ?? 0.12), Layout: { fillHeight: true }, ...p });
+}
+
+// A search / filter field in form-style UI (app windows, settings): qs.Ui
+// TextField (chrome, placeholderText, focus ring) with a leading glyph in
+// the left padding. Keyboard panels use a different pattern: a chromeless
+// FilterInput in the header with a placeholder Text over it while empty
+// (plugins/menu/Menu.qml); build that from FilterInput + Text directly.
+//
+// TextField {
+//   id: search
+//   foreground: Commons.Color.menu.text; placeholderText: …
+//   leftPadding: Commons.Style.spacing.controlPaddingX + Commons.Style.font.body + Commons.Style.spacing.sm
+//                + Commons.Border.left(Commons.Border.controlSpec("normal", foreground, Commons.Color.accent))
+//   trailingPadding: trailing.width + Commons.Style.space(4)          // only with a trailing button
+//   onTextChanged: …; onAccepted: …
+//   Text { x: Commons.Style.spacing.controlPaddingX + 1; width: Commons.Style.font.body   // + border width
+//     anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignHCenter
+//     text: "󰍉"; color: Qt.darker(search.foreground, 1.4)
+//     font.family: Commons.Style.font.family; font.pixelSize: Commons.Style.font.body }
+//   PanelActionButton { id: trailing; anchors.right: parent.right; anchors.rightMargin: Commons.Style.space(2)
+//     anchors.verticalCenter: parent.verticalCenter; … }
+// }
+export function SearchField(props = {}) {
+  const p = normalize(props);
+  const fg = p.foreground ?? Color.menu.text;
+  const accent = p.accent ?? Color.accent;
+  const fontSize = p.font?.pixelSize ?? Style.font.body;
+  const bl = Border.controlSpec("normal", qcolor(fg), qcolor(accent)).widths?.left ?? 1;
+  const pad = Style.spacing.controlPaddingX;
+  const { iconText, trailing, trailingPadding, ...rest } = p;
+  const trailingW = trailing ? (trailingPadding ?? Style.space(22)) : undefined;
+  const field = TextField({ ...rest, foreground: fg, accent,
+    leftPadding: pad + fontSize + Style.spacing.sm + bl,
+    trailingPadding: trailingW });
+  const glyph = el("div", "qs-searchfield-glyph", { position: "absolute", left: px(pad + bl), top: "0", bottom: "0", width: px(fontSize),
+    display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" },
+  Text({ text: iconText ?? "󰍉", color: darker(fg, 1.4), font: { pixelSize: fontSize } }));
+  field.appendChild(glyph);
+  if (trailing) field.appendChild(el("div", "qs-searchfield-trailing", { position: "absolute", right: px(Style.space(2)), top: "0", bottom: "0", display: "flex", alignItems: "center" }, trailing));
+  return field;
 }

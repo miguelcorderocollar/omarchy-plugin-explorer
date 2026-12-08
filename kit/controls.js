@@ -391,8 +391,10 @@ export function TextField(props = {}) {
   });
   const node = surface("div", "qs-textfield qs-focw", states, input);
   node.style.color = cssColor(fg);
-  node.style.padding = `${vp + b.t}px ${tp + b.r}px ${vp + b.b}px ${hp + b.l}px`;
-  const natural = Math.max(textWidth(input.value, size), textWidth(input.placeholder, size)) + hp + tp + b.l + b.r;
+  // leftPadding / rightPadding override the computed QQC paddings (border included), as in QML.
+  const lp = p.leftPadding ?? hp + b.l, rp = p.rightPadding ?? tp + b.r;
+  node.style.padding = `${vp + b.t}px ${rp}px ${vp + b.b}px ${lp}px`;
+  const natural = Math.max(textWidth(input.value, size), textWidth(input.placeholder, size)) + lp + rp;
   if (p.width === undefined && !(p.Layout && p.Layout.fillWidth) && !(p.anchors && p.anchors.fill)) node.style.width = px(Math.ceil(natural));
   node.addEventListener("mousedown", (e) => { if (e.target !== input) { e.preventDefault(); input.focus(); } });
   if (p.focus || p.kitFocus) queueMicrotask(() => { if (p.focus) input.focus(); });
