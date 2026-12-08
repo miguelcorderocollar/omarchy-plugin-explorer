@@ -1,0 +1,74 @@
+[
+ {
+  "qmlHeight": 3797,
+  "htmlHeight": 3797,
+  "pixelsOver24": 0.02,
+  "pixelsOver64": 0.0017,
+  "meanAbsDiff": 1.64,
+  "case": "tokyo-night-r0",
+  "qmlTokens": {
+   "cornerRadius": 0,
+   "baseSize": 12,
+   "resolvedFamily": "JetBrainsMono Nerd Font",
+   "background": "#1a1b26",
+   "controlHeight": 28,
+   "contentHeight": 3761,
+   "windowHeight": 3797
+  },
+  "compare": "docs/fidelity/tokyo-night-r0.compare.png"
+ },
+ {
+  "qmlHeight": 3797,
+  "htmlHeight": 3797,
+  "pixelsOver24": 0.0297,
+  "pixelsOver64": 0.0116,
+  "meanAbsDiff": 2.5,
+  "case": "catppuccin-latte-r8",
+  "qmlTokens": {
+   "cornerRadius": 8,
+   "baseSize": 12,
+   "resolvedFamily": "JetBrainsMono Nerd Font",
+   "background": "#eff1f5",
+   "controlHeight": 28,
+   "contentHeight": 3761,
+   "windowHeight": 3797
+  },
+  "compare": "docs/fidelity/catppuccin-latte-r8.compare.png"
+ },
+ {
+  "qmlHeight": 3797,
+  "htmlHeight": 3797,
+  "pixelsOver24": 0.0291,
+  "pixelsOver64": 0.0085,
+  "meanAbsDiff": 2.31,
+  "case": "hackerman-r0",
+  "qmlTokens": {
+   "cornerRadius": 0,
+   "baseSize": 12,
+   "resolvedFamily": "JetBrainsMono Nerd Font",
+   "background": "#0b0c16",
+   "controlHeight": 28,
+   "contentHeight": 3761,
+   "windowHeight": 3797
+  },
+  "compare": "docs/fidelity/hackerman-r0.compare.png"
+ },
+ {
+  "qmlHeight": 4248,
+  "htmlHeight": 4248,
+  "pixelsOver24": 0.0423,
+  "pixelsOver64": 0.0166,
+  "meanAbsDiff": 2.94,
+  "case": "rose-pine-r12-b13",
+  "qmlTokens": {
+   "cornerRadius": 12,
+   "baseSize": 13,
+   "resolvedFamily": "JetBrainsMono Nerd Font",
+   "background": "#faf4ed",
+   "controlHeight": 30,
+   "contentHeight": 4208,
+   "windowHeight": 4248
+  },
+  "compare": "docs/fidelity/rose-pine-r12-b13.compare.png"
+ }
+]

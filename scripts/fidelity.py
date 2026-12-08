@@ -13,6 +13,7 @@ Usage:
   scripts/fidelity.py                          # default matrix
   scripts/fidelity.py --theme catppuccin-latte --radius 8 --base 13
   scripts/fidelity.py --out docs/fidelity      # keep results in the repo
+  scripts/fidelity.py --omatinta               # baseline mockup vs Omatinta's preview.png
 
 Needs: quickshell, chromium, python3 with Pillow.
 """
@@ -152,13 +153,43 @@ def compare(qml: Path, html: Path, out: Path) -> dict:
     }
 
 
+def omatinta_check(out_dir: Path) -> None:
+    """Workbench baseline round vs ~/dev/linux/omatinta/preview.png (QML render)."""
+    preview = Path.home() / "dev/linux/omatinta/preview.png"
+    if not preview.exists():
+        sys.exit(f"fidelity: {preview} not found")
+    html = out_dir / "omatinta-baseline.html.png"
+    page = "workbench.html?round=omatinta-baseline&variant=current&theme=ethereal&radius=0&user=0&motion=0&capture=1&decor=0"
+    profile = CACHE / "chromium-profile"
+    profile.mkdir(parents=True, exist_ok=True)
+    with serve(REPO) as url:
+        subprocess.run([chromium(), "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--user-data-dir={profile}",
+                        "--force-device-scale-factor=1", "--window-size=940,900", "--virtual-time-budget=8000",
+                        f"--screenshot={html}", f"{url}/{page}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
+    a = Image.open(preview).convert("RGB")
+    b = Image.open(html).convert("RGB").crop((0, 0, a.width, a.height))
+    hist = ImageChops.difference(a, b).convert("L").histogram()
+    total = a.width * a.height
+    side = Image.new("RGB", (a.width * 2 + 12, a.height + 24), (20, 20, 20))
+    side.paste(a, (0, 24)); side.paste(b, (a.width + 12, 24))
+    d = ImageDraw.Draw(side)
+    d.text((6, 6), "QML (omatinta/preview.png)", fill=(230, 230, 230)); d.text((a.width + 18, 6), "HTML (mockups/omatinta-baseline)", fill=(230, 230, 230))
+    side.save(out_dir / "omatinta-baseline.compare.png")
+    print(f"omatinta-baseline  >24: {sum(hist[24:]) / total * 100:.2f}%  >64: {sum(hist[64:]) / total * 100:.2f}%  -> {out_dir / 'omatinta-baseline.compare.png'}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--theme", action="append", help="theme id (repeatable); default matrix if omitted")
     ap.add_argument("--radius", type=int, default=None, help="Hyprland rounding for --theme cases (default 0)")
     ap.add_argument("--base", type=int, default=None, help="font base-size for --theme cases")
     ap.add_argument("--out", type=Path, default=CACHE / "results")
+    ap.add_argument("--omatinta", action="store_true", help="only compare the Omatinta baseline mockup with omatinta/preview.png")
     args = ap.parse_args()
+    if args.omatinta:
+        args.out.mkdir(parents=True, exist_ok=True)
+        omatinta_check(args.out)
+        return
 
     themes = {t["id"]: t for t in qmlprofile.load_themes()["themes"]}
     cases = [(t, args.radius or 0, args.base) for t in args.theme] if args.theme else DEFAULT_CASES
