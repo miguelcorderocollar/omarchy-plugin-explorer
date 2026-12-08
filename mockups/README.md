@@ -9,7 +9,12 @@ mockups/
   <round-id>/round.js      the round
   <round-id>/assets/       images the variants use (small, committed)
   _shared/<app>.js         an app's own components, shared by its rounds
+  _shared/assets/<app>/    the app's demo data (sources, references, results)
 ```
+
+Demo images go in `_shared/assets/<app>/` (Omatinta: `demoAsset("result.png")`),
+not in each round. A round's own `assets/` is for images only that round
+uses.
 
 Start one with `scripts/new-round.py <id> [--app omatinta] [--variants a,b,c]`
 (a minimal template) or `--from <round>` (a copy of an existing round).
@@ -40,14 +45,20 @@ clicks can switch views, toggle options, open popups. `frame.width` /
 What to build with, in order of preference:
 
 1. `kit/core.js`, `kit/controls.js`, `kit/surfaces.js`: qs.Ui and QtQuick.
-2. `kit/compose.js`: `TextArea`, `ImageTile`, `Badge`, `AddTile`,
-   `VerticalSeparator`, `Caption`. Each has a QML recipe in
+2. `kit/compose.js`: `TextArea`, `SearchField`, `ImageTile`, `Badge` (corner
+   or `inline`), `AddTile`, `VerticalSeparator`, `Caption`. Each has a QML recipe in
    `docs/qml-mapping.md`.
 3. `mockups/_shared/<app>.js`: the app's own components (Omatinta's
    `ActionButton`, `IconAction`, `PromptInput`, `SourceThumbnail`,
-   `ReferenceTile`, `ColorSwatch`, `Section`, `PaletteStrip`). When a round
+   `ReferenceTile`, `ColorSwatch`, `Section`, `PaletteStrip` (`{ framed }`),
+   `demoAsset`). When a round
    invents a piece that gets picked, move it here and add a row to the
    mapping doc.
+
+Anchors: an item placed by anchors inside an Item or CursorSurface follows
+QML. To inset a strip on all sides, anchor both edges:
+`{ left: true, right: true, bottom: true, margins }`. See "Anchors and
+margins" in `docs/qml-mapping.md`.
 
 Sizing: say it the way QML would. `aspectRatio: 16 / 9` on any item gives
 `height: width * 9 / 16`. `Measured({ width: "fill" }, ({ width }) => …)`

@@ -25,9 +25,10 @@ TEMPLATE = '''// {title}
 // mockups/README.md); compositions and their QML recipes: docs/qml-mapping.md.
 import {{ Color, Style, Measured, Item, Text, Row, Column, RowLayout, ColumnLayout, Flow, Grid, ScrollView, Image, Rectangle }} from "../../kit/core.js";
 import {{ Button, PanelActionButton, PanelSectionHeader, PanelSeparator, PanelToolTip, CursorSurface, TextField, Dropdown, ButtonGroup }} from "../../kit/controls.js";
-import {{ Caption, TextArea, ImageTile, AddTile, Badge, VerticalSeparator }} from "../../kit/compose.js";
+import {{ Caption, TextArea, SearchField, ImageTile, AddTile, Badge, VerticalSeparator }} from "../../kit/compose.js";
 import {{ themeInfo, paletteOf, wallpaperOf }} from "../../kit/themes.js";
 {app_import}
+// Images only this round uses; shared demo data lives in mockups/_shared/assets/<app>/.
 const asset = (name) => new URL(`./assets/${{name}}`, import.meta.url).href;
 
 // ctx = {{ state, set, frame }}: set(patch) re-renders this variant; frame has

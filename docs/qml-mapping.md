@@ -32,7 +32,9 @@ Ground truth: `/usr/share/omarchy/shell/Ui/*.qml` and
 | `anchors: { fill: true, margins: 6 }` | `anchors.fill: parent; anchors.margins: 6` |
 | `anchors: { verticalCenter: true, right: true, rightMargin: 8 }` | `anchors.verticalCenter: parent.verticalCenter; anchors.right: parent.right; anchors.rightMargin: 8` |
 | `anchors: { centerIn: true }` | `anchors.centerIn: parent` |
-| `width: "fill"` | `width: parent.width` |
+| `anchors: { left: true, right: true, bottom: true, margins: 2 }` | `anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 2` (stretches between the edges; any width is ignored, as in QML) |
+| `anchors: { bottom: true }` with no horizontal anchor | `anchors.bottom: parent.bottom`, x 0 |
+| `width: "fill"` | `width: parent.width` (Column / ColumnLayout children stretch; elsewhere only the width is set, so anchors still place it) |
 | `aspectRatio: 16 / 9` (with a width, no height) | `height: width * 9 / 16` (in a layout: `Layout.preferredHeight: width * 9 / 16`) |
 | `Measured({ Layout: { fillWidth: true } }, ({ width }) => …)` | no wrapper: give the item an `id` and bind children to `id.width` (`width: (pane.width - 3 * spacing) / 4`) |
 | `frame.width`, `frame.height` (variant ctx) | the window's size (`root.width` of the app window / `contentWidth` of a panel) |
@@ -42,6 +44,17 @@ Ground truth: `/usr/share/omarchy/shell/Ui/*.qml` and
 | `enabled: false`, `opacity: 0.4` | same |
 | `x: 10, y: 20` (absolute) | `x: 10; y: 20` |
 | `Live(init, (state, set) => …)` | properties on the root + signal handlers that assign them |
+
+**Anchors and margins.** An item with no anchor on an axis sits at the
+parent's left (x 0) or top (y 0), and the kit treats that edge as anchored:
+`leftMargin`, `topMargin` and the `margins` shorthand apply there. Port them
+as `anchors.left: parent.left` / `anchors.top: parent.top` plus the margin.
+So `{ right: true, margins: 3 }` means `anchors.top` + `anchors.right` +
+`anchors.margins: 3`, as in Omatinta's check badge. For a full-width strip
+inset on every side, anchor both edges: `{ left, right, bottom, margins }`.
+`width: "fill"` plus margins overflows by the margin, exactly as
+`width: parent.width` plus `anchors.leftMargin` does in QML.
+`tests/layout.html` checks these rules (`scripts/layout-tests.py`).
 
 Colors are Qt colors: `Color.accent`, `Util.alpha(Color.foreground, 0.1)`,
 `darker(fg, 1.4)` (exactly `Qt.darker`), or QML color strings (`"#aarrggbb"`
@@ -155,8 +168,11 @@ QQC.ScrollView {
 }
 ```
 
-**`Badge({ text, size = Style.space(18), color = Color.accent, textColor = Color.menu.background, anchors })`**
-— default `anchors: { right: true, margins: Style.space(4) }`.
+**`Badge({ text, size = Style.space(18), color = Color.accent, textColor = Color.menu.background, anchors, inline })`**
+— by default it sits over the parent's top-right corner (`anchors: { right: true,
+margins: Style.space(4) }`, top implicit). `inline: true` (or `anchors: null`)
+makes it a plain layout child for a RowLayout, Row or Flow: drop the
+`anchors.*` lines from the recipe.
 
 ```qml
 Rectangle {
@@ -209,6 +225,38 @@ Rectangle { Layout.fillHeight: true; width: 1
   color: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.12) }
 ```
 
+**`SearchField({ placeholderText, text, iconText = "󰍉", trailing, trailingPadding, foreground, onTextChanged, onAccepted, width | Layout })`**
+— a search field in form-style UI (app windows, settings): qs.Ui `TextField`
+with a leading glyph in its left padding, and optionally a trailing button
+(e.g. Browse…). Keyboard-driven panels search differently: a chromeless
+`FilterInput` in the header with a placeholder `Text` over it while it is
+empty (`plugins/menu/Menu.qml`). Build that one from `FilterInput` + `Text`;
+it is not a composition.
+
+```qml
+TextField {
+  id: search
+  Layout.fillWidth: true
+  foreground: Commons.Color.menu.text; placeholderText: …
+  leftPadding: Commons.Style.spacing.controlPaddingX + Commons.Style.font.body + Commons.Style.spacing.sm
+               + Commons.Border.left(Commons.Border.controlSpec("normal", foreground, Commons.Color.accent))
+  trailingPadding: trailing.width + Commons.Style.space(4)        // only with a trailing button
+  onTextChanged: …; onAccepted: …
+  Text {                                                           // the glyph, in a 1em slot
+    x: Commons.Style.spacing.controlPaddingX + Commons.Border.left(Commons.Border.controlSpec("normal", search.foreground, Commons.Color.accent))
+    width: Commons.Style.font.body; horizontalAlignment: Text.AlignHCenter
+    anchors.verticalCenter: parent.verticalCenter
+    text: "󰍉"; color: Qt.darker(search.foreground, 1.4)
+    font.family: Commons.Style.font.family; font.pixelSize: Commons.Style.font.body
+  }
+  PanelActionButton { id: trailing; anchors.right: parent.right; anchors.rightMargin: Commons.Style.space(2)
+    anchors.verticalCenter: parent.verticalCenter; … }
+}
+```
+
+`leftPadding` / `rightPadding` on the kit's `TextField` override the computed
+QQC paddings (border included), as they do on the QML control.
+
 ## Other themes' data (`kit/themes.js`)
 
 For UIs that show themes other than the active one (Omatinta's target
@@ -240,7 +288,8 @@ names the app file it mirrors; port by using that file.
 | `SourceThumbnail({ path, src, index, count, onRemoved })` | the thumbnail delegate in `SourceImages.qml` |
 | `ReferenceTile({ src, picked, onToggled })` | the reference delegate in `GenerateForm.qml` |
 | `Section(title, children, trailing)` | `Column { RowLayout { PanelSectionHeader { Layout.fillWidth: true } … } … }` |
-| `PaletteStrip(id, size, keys)` | `Row { Repeater { model: keys; Rectangle { color: palette[modelData] } } }` over the theme's colors.toml |
+| `PaletteStrip(id, size, keys, { framed })` | `Row { Repeater { model: keys; Rectangle { color: palette[modelData] } } }` over the theme's colors.toml; `framed` wraps it in `Rectangle { color: "transparent"; border.width: 1; border.color: Qt.rgba(fg.r, fg.g, fg.b, 0.3) }` (size × n + 2), so white swatches show on light themes |
+| `demoAsset(name)` | demo images in `mockups/_shared/assets/omatinta/` (stand-ins for the user's files) |
 | `windowColor`, `fg`, `dim`, `titleOf` | `Commons.Color.menu.background` (alpha 1), `Commons.Color.menu.text`, `Qt.darker(…, 1.4)`, the theme's display name |
 
 ## Not in the kit (needs custom QML)

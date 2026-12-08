@@ -5,7 +5,8 @@ description: Compare the HTML kit against real QML. The check renders Omarchy's 
 
 # Fidelity check
 
-1. Run `scripts/fidelity.py`.
+1. Run `scripts/layout-tests.py` first. It checks anchors and layout geometry against QML rules in seconds.
+   Then run `scripts/fidelity.py`.
    - Default: tokyo-night r0, catppuccin-latte r8, hackerman r0, rose-pine r12 at base 13.
    - One case: `--theme X --radius N --base N`.
    - `--omatinta` instead checks the Omatinta baseline round against `~/dev/linux/omatinta/preview.png`.

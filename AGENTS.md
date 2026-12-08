@@ -25,7 +25,8 @@ Kit rules:
   `mockups/_shared/<app>.js` (one app). Each needs a QML recipe in
   `docs/qml-mapping.md`. Size with `aspectRatio` / `Measured`, not
   hand-computed widths.
-- After touching `kit/`, `gallery/` or tokens, run `scripts/fidelity.py`.
+- After touching `kit/`, `gallery/` or tokens, run `scripts/layout-tests.py`
+  and `scripts/fidelity.py`.
   Gallery heights must match exactly, and pixels off by more than 64 must
   stay under about 2%. If the numbers change, update `docs/fidelity.md`.
 - Regenerate `kit/generated/themes.js` with `scripts/gen-tokens.py`, and the
