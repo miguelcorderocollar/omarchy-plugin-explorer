@@ -2,48 +2,16 @@
 // Same features and demo data as omatinta-baseline; only layout and the way
 // each input is presented change. Theme cards use each theme's own
 // preview.png and colors.toml (data, like Omatinta's ColorSwatch).
+import { Color, Style, Measured, Item, Text, Column, RowLayout, ColumnLayout, Flow, Grid, ScrollView, Image, Rectangle } from "../../kit/core.js";
+import { PanelActionButton, PanelSectionHeader, PanelSeparator, PanelToolTip, CursorSurface, ButtonGroup } from "../../kit/controls.js";
+import { Caption, ImageTile, AddTile, VerticalSeparator } from "../../kit/compose.js";
+import { paletteOf, themeInfo } from "../../kit/themes.js";
 import {
-  Color, Style, Border, px, el, item, surface, cssColor, lineHeight,
-  Item, Text, Row, Column, RowLayout, ColumnLayout, Flow, Grid, ScrollView, Image, Rectangle,
-} from "../../kit/core.js";
-import {
-  Button, PanelActionButton, PanelSectionHeader, PanelSeparator, PanelToolTip, CursorSurface,
-  Dropdown, ButtonGroup,
-} from "../../kit/controls.js";
-import { darker, rgba, color as qcolor } from "../../kit/qt.js";
-import THEME_DATA from "../../kit/generated/themes.js";
+  windowColor, fg, dim, titleOf, controlSize, ActionButton, IconAction, PromptInput, Section, PaletteStrip,
+} from "../_shared/omatinta.js";
 
 const asset = (name) => new URL(`./assets/${name}`, import.meta.url).href;
 const THEMES = ["ethereal", "tokyo-night", "rose-pine", "catppuccin-latte", "nord", "gruvbox", "kanagawa", "everforest", "hackerman"];
-const TITLES = Object.fromEntries(THEME_DATA.themes.map((t) => [t.id, t.title]));
-const titleOf = (id) => TITLES[id] || id;
-
-// colors.toml of a target theme -> { background, foreground, accent, … }.
-const PALETTES = {};
-function paletteOf(id) {
-  if (PALETTES[id]) return PALETTES[id];
-  const raw = THEME_DATA.themes.find((t) => t.id === id)?.colorsToml || "";
-  const out = {};
-  raw.replace(/^(\w+)\s*=\s*"(#[0-9a-fA-F]{6})"/gm, (_, k, v) => { out[k] = v; return ""; });
-  return (PALETTES[id] = out);
-}
-const swatchKeys = ["background", "foreground", "accent", "blue", "red"];
-
-// Omatinta's wrappers (views/ActionButton.qml, views/IconAction.qml).
-const controlSize = () => Math.max(Style.spacing.controlHeight, Style.font.body + Style.spacing.controlPaddingY * 2 + 2);
-const ActionButton = (p) => Button({ focusable: true, bordered: true, iconSize: p.fontSize ?? Style.font.body, height: controlSize(), opacity: p.enabled === false ? 0.4 : 1, ...p });
-const IconAction = (p) => PanelActionButton({ focusable: true, bordered: true, size: controlSize(), opacity: p.enabled === false ? 0.4 : 1, ...p });
-const fg = () => Color.menu.text;
-const dim = () => darker(Color.menu.text, 1.4);
-const Caption = (text, p = {}) => Text({ text, color: Color.muted, font: { pixelSize: Style.font.caption }, ...p });
-const Section = (title, children, trailing) => Column({ width: "fill", spacing: Style.spacing.sm, children: [
-  RowLayout({ width: "fill", spacing: Style.spacing.sm, children: [PanelSectionHeader({ text: title, foreground: fg(), Layout: { fillWidth: true } }), trailing] }),
-  ...[].concat(children),
-] });
-const VSeparator = () => {
-  const c = qcolor(fg());
-  return Rectangle({ width: 1, color: rgba(c.r, c.g, c.b, 0.12), Layout: { fillHeight: true } });
-};
 
 // ---------------------------------------------------------------- pieces
 
@@ -57,39 +25,10 @@ function Header({ state, set }) {
   ] });
 }
 
-function PaletteStrip(id, size = Style.space(10)) {
-  const pal = paletteOf(id);
-  return Row({ spacing: 0, children: swatchKeys.map((k) => Rectangle({ width: size, height: size, color: pal[k] || pal.foreground || "#808080" })) });
-}
-
-function Thumb(src, w, h, { selected = false, crop = true, onClicked, tooltip, badge, children } = {}) {
-  return CursorSurface({ width: w, height: h, foreground: fg(), bordered: true, current: selected, kitHoverCursor: true, onClicked, children: [
-    Image({ source: src, fillMode: crop ? Image.PreserveAspectCrop : Image.PreserveAspectFit, anchors: { fill: true, margins: Style.space(2) } }),
-    badge,
-    children,
-    tooltip ? PanelToolTip({ text: tooltip }) : null,
-  ] });
-}
-
-function Badge(glyph) {
-  return Rectangle({ width: Style.space(18), height: Style.space(18), radius: Style.space(9), color: Color.accent, anchors: { right: true, margins: Style.space(4) } },
-    Text({ text: glyph, color: Color.menu.background, font: { bold: true, pixelSize: Style.font.caption }, anchors: { centerIn: true } }));
-}
-
-function AddTile(w, h, label, tooltip) {
-  return CursorSurface({ width: w, height: h, foreground: fg(), bordered: true, kitHoverCursor: true, children: [
-    Column({ anchors: { centerIn: true }, spacing: Style.space(2), children: [
-      Text({ text: "󰐕", color: dim(), font: { pixelSize: Style.font.icon }, horizontalAlignment: Text.AlignHCenter, width: "fill" }),
-      label ? Caption(label, { horizontalAlignment: Text.AlignHCenter, width: "fill" }) : null,
-    ] }),
-    tooltip ? PanelToolTip({ text: tooltip }) : null,
-  ] });
-}
-
 function SourceTray({ state, set }, w = Style.space(96), h = Style.space(54)) {
   return Flow({ width: "fill", spacing: Style.spacing.sm, children: [
-    ...state.sources.map((s, i) => Thumb(asset(s), w, h, { tooltip: "~/Pictures/" + s, badge: state.sources.length > 1 ? Badge(String(i + 1)) : null })),
-    AddTile(w, h, "Add", "Choose images, drop files, or paste a path · Ctrl+O"),
+    ...state.sources.map((s, i) => ImageTile({ source: asset(s), width: w, height: h, tooltipText: "~/Pictures/" + s, badge: state.sources.length > 1 ? String(i + 1) : null })),
+    AddTile({ width: w, height: h, label: "Add", tooltipText: "Choose images, drop files, or paste a path · Ctrl+O" }),
   ] });
 }
 
@@ -97,33 +36,11 @@ function RefTiles({ state, set }, w = Style.space(96), h = Style.space(54)) {
   return Flow({ width: "fill", spacing: Style.spacing.sm, children: [
     ...state.refs.map((r) => {
       const picked = state.picked.includes(r);
-      return Thumb(asset(r), w, h, { selected: picked, badge: picked ? Badge("✓") : null,
+      return ImageTile({ source: asset(r), width: w, height: h, selected: picked, badge: picked ? "✓" : null,
         onClicked: () => set({ picked: picked ? state.picked.filter((x) => x !== r) : [...state.picked, r] }) });
     }),
-    AddTile(w, h, "Custom", "Add a custom reference image"),
+    AddTile({ width: w, height: h, label: "Custom", tooltipText: "Add a custom reference image" }),
   ] });
-}
-
-// PromptInput.qml (QQC TextArea; not in the kit).
-function PromptInput({ state }, lines = 4) {
-  const f = fg(), accent = Color.accent;
-  const area = el("textarea", "qs-input", {
-    fontSize: px(Style.font.body), lineHeight: px(lineHeight(Style.font.body)), color: cssColor(f),
-    padding: `${Style.spacing.inputPaddingY}px ${Style.spacing.controlPaddingX}px`, height: "100%",
-    "--qs-selection": cssColor(accent), "--qs-placeholder": cssColor(darker(f, 1.6)),
-  });
-  area.value = state.prompt;
-  area.placeholder = "Describe the recolor…";
-  area.spellcheck = false;
-  area.addEventListener("input", () => { state.prompt = area.value; });
-  const box = surface("div", "qs-item qs-focw", {
-    rest: { fill: Style.controlFill(false, false, f, accent), border: Border.controlSpec("normal", f, accent) },
-    hover: { fill: Style.controlFill(false, true, f, accent), border: Border.controlSpec("normal", f, accent) },
-    focus: { fill: Style.controlFill(true, true, f, accent), border: Border.controlSpec("focus", f, accent) },
-    radius: Style.cornerRadius,
-  }, item(area, { anchors: { fill: true } }));
-  box.style.height = px(Math.ceil(1.32 * Style.font.body * lines) + Style.spacing.inputPaddingY * 2);
-  return item(box, { width: "fill" });
 }
 
 // A target theme as a selectable row: its own desktop preview, name and palette.
@@ -133,7 +50,7 @@ function ThemeRow({ state, set }, id) {
   const h = Style.space(40);
   return CursorSurface({ width: "fill", height: h, foreground: fg(), current: selected, kitHoverCursor: true, onClicked: toggle, children: [
     RowLayout({ anchors: { fill: true, leftMargin: Style.space(4), rightMargin: Style.spacing.sm }, spacing: Style.spacing.sm, children: [
-      Item({ width: Style.space(56), height: Style.space(32) }, Image({ source: asset(`theme-${id}.jpg`), fillMode: Image.PreserveAspectCrop, anchors: { fill: true } })),
+      Item({ width: Style.space(56), height: Style.space(32) }, Image({ source: themeInfo(id).preview, fillMode: Image.PreserveAspectCrop, anchors: { fill: true } })),
       Column({ Layout: { fillWidth: true }, spacing: 0, children: [
         Text({ text: titleOf(id), color: fg(), font: { pixelSize: Style.font.body, bold: selected }, elide: Text.ElideRight, width: "fill" }),
         Caption(selected ? `${state.picked.length} references` : "3 wallpapers"),
@@ -214,12 +131,8 @@ function Shell(ctx, body) {
 
 function StudioView(ctx) {
   const { state, set, frame } = ctx;
-  const pad = Style.spacing.panelPadding;
   const leftW = Math.round(Math.min(360, frame.width * 0.4));
-  const rightW = frame.width - 2 * pad - leftW - 2 * Style.spacing.lg - 1;
-  const heroH = Math.round(rightW * 9 / 16);
   const cells = state.sources.flatMap((s) => state.targets.map((t) => [s, t]));
-  const cellW = Math.floor((rightW - 3 * Style.spacing.sm) / 4);
   const focus = state.targets.includes(state.focusTheme) ? state.focusTheme : state.targets[0];
   return Shell(ctx, RowLayout({ Layout: { fillWidth: true, fillHeight: true }, spacing: Style.spacing.lg, children: [
     ScrollView({ Layout: { preferredWidth: leftW, fillHeight: true }, children: Column({ width: "fill", spacing: Style.spacing.lg, children: [
@@ -232,15 +145,19 @@ function StudioView(ctx) {
       ], Caption(`${state.picked.length}/13`)),
       Section("PROMPT", PromptInput(ctx, 5)),
     ] }) }),
-    VSeparator(),
+    VerticalSeparator({ foreground: fg() }),
     ColumnLayout({ Layout: { fillWidth: true, fillHeight: true, alignment: "top" }, spacing: Style.spacing.md, children: [
-      Section("RESULT", Thumb(asset(state.result), rightW, heroH, { crop: false, tooltip: "Click to enlarge" }),
+      Section("RESULT", ImageTile({ source: asset(state.result), width: "fill", aspectRatio: 16 / 9, fillMode: Image.PreserveAspectFit, tooltipText: "Click to enlarge" }),
         Caption("glaze_2 · " + titleOf(state.targets[0]))),
       ResultActions(ctx),
-      Section(`BATCH · ${cells.length}`, Flow({ width: "fill", spacing: Style.spacing.sm, children: cells.map(([s, t]) => Column({ spacing: Style.space(4), children: [
-        OutputCell(ctx, s, t, cellW, Math.round(cellW * 9 / 16)),
-        Caption(titleOf(t), { width: cellW, elide: Text.ElideRight }),
-      ] })) })),
+      // Four cells per row: QML `width: (strip.width - 3 * spacing) / 4`.
+      Section(`BATCH · ${cells.length}`, Measured({ width: "fill" }, ({ width }) => {
+        const cellW = Math.floor((width - 3 * Style.spacing.sm) / 4);
+        return Flow({ width: "fill", spacing: Style.spacing.sm, children: cells.map(([s, t]) => Column({ spacing: Style.space(4), children: [
+          OutputCell(ctx, s, t, cellW, Math.round(cellW * 9 / 16)),
+          Caption(titleOf(t), { width: cellW, elide: Text.ElideRight }),
+        ] })) });
+      })),
       Item({ Layout: { fillHeight: true } }),
     ] }),
   ] }));
@@ -250,9 +167,6 @@ function StudioView(ctx) {
 
 function ResultFirstView(ctx) {
   const { state, set, frame } = ctx;
-  const pad = Style.spacing.panelPadding;
-  const fullW = frame.width - 2 * pad;
-  const heroH = Math.min(Math.round(fullW * 9 / 16), Math.round(frame.height * 0.4));
   const labelW = Style.space(110);
   const field = (label, content, hint) => RowLayout({ width: "fill", spacing: Style.spacing.md, children: [
     Column({ Layout: { preferredWidth: labelW, alignment: "top" }, spacing: Style.space(2), children: [
@@ -262,7 +176,9 @@ function ResultFirstView(ctx) {
     Item({ Layout: { fillWidth: true } }, content),
   ] });
   return Shell(ctx, ScrollView({ Layout: { fillWidth: true, fillHeight: true }, children: Column({ width: "fill", spacing: Style.spacing.lg, children: [
-    Thumb(asset(state.result), fullW, heroH, { crop: false, tooltip: "Click to enlarge" }),
+    // QML: width: parent.width; height: Math.min(width * 9 / 16, window.height * 0.4)
+    Measured({ width: "fill" }, ({ width }) => ImageTile({ source: asset(state.result), width, height: Math.min(Math.round(width * 9 / 16), Math.round(frame.height * 0.4)),
+      fillMode: Image.PreserveAspectFit, tooltipText: "Click to enlarge" })),
     RowLayout({ width: "fill", spacing: Style.spacing.controlGap, children: [
       IconAction({ iconText: "󰅁", tooltipText: "Previous output" }),
       Text({ text: `glaze_2 · ${titleOf(state.targets[0])}`, color: fg(), font: { pixelSize: Style.font.body, bold: true } }),
@@ -289,57 +205,57 @@ function ResultFirstView(ctx) {
 
 function MatrixView(ctx) {
   const { state, set, frame } = ctx;
-  const pad = Style.spacing.panelPadding;
-  const fullW = frame.width - 2 * pad;
   const rowHeadW = Style.space(80);
   const cols = state.targets.length + 1;
-  const cellW = Math.floor((fullW - rowHeadW - cols * Style.spacing.sm) / Math.max(3, cols));
-  const cellH = Math.round(cellW * 9 / 16);
   const focus = state.targets.includes(state.focusTheme) ? state.focusTheme : state.targets[0];
-  const themeHead = (id) => CursorSurface({ width: cellW, height: Style.space(44), foreground: fg(), current: focus === id, kitHoverCursor: true, onClicked: () => set({ focusTheme: id }), children: [
-    RowLayout({ anchors: { fill: true, margins: Style.space(4) }, spacing: Style.spacing.sm, children: [
-      Item({ width: Style.space(48), height: Style.space(27) }, Image({ source: asset(`theme-${id}.jpg`), fillMode: Image.PreserveAspectCrop, anchors: { fill: true } })),
-      Column({ Layout: { fillWidth: true }, spacing: Style.space(3), children: [
-        Text({ text: titleOf(id), color: fg(), font: { pixelSize: Style.font.body, bold: focus === id }, elide: Text.ElideRight, width: "fill" }),
-        PaletteStrip(id, Style.space(7)),
+  // Column widths follow the content width (QML: bind to the ScrollView's availableWidth).
+  const body = ({ width: fullW }) => {
+    const cellW = Math.floor((fullW - rowHeadW - cols * Style.spacing.sm) / Math.max(3, cols));
+    const cellH = Math.round(cellW * 9 / 16);
+    const themeHead = (id) => CursorSurface({ width: cellW, height: Style.space(44), foreground: fg(), current: focus === id, kitHoverCursor: true, onClicked: () => set({ focusTheme: id }), children: [
+      RowLayout({ anchors: { fill: true, margins: Style.space(4) }, spacing: Style.spacing.sm, children: [
+        Item({ width: Style.space(48), height: Style.space(27) }, Image({ source: themeInfo(id).preview, fillMode: Image.PreserveAspectCrop, anchors: { fill: true } })),
+        Column({ Layout: { fillWidth: true }, spacing: Style.space(3), children: [
+          Text({ text: titleOf(id), color: fg(), font: { pixelSize: Style.font.body, bold: focus === id }, elide: Text.ElideRight, width: "fill" }),
+          PaletteStrip(id, Style.space(7)),
+        ] }),
+        PanelActionButton({ iconText: "×", size: Style.space(18), fontSize: Style.font.body, tooltipText: "Remove theme" }),
       ] }),
-      PanelActionButton({ iconText: "×", size: Style.space(18), fontSize: Style.font.body, tooltipText: "Remove theme" }),
-    ] }),
-  ] });
-  const grid = Grid({ columns: cols + 1, rowSpacing: Style.spacing.sm, columnSpacing: Style.spacing.sm, children: [
-    Item({ width: rowHeadW, height: Style.space(44) }, Caption("source ╲ theme", { anchors: { centerIn: true } })),
-    ...state.targets.map(themeHead),
-    AddTile(cellW / 2, Style.space(44), "", "Add target theme"),
-    ...state.sources.flatMap((s, i) => [
-      Item({ width: rowHeadW, height: cellH }, Item({ anchors: { verticalCenter: true }, width: rowHeadW, height: Style.space(45) },
-        Thumb(asset(s), rowHeadW, Style.space(45), { tooltip: "~/Pictures/" + s, badge: Badge(String(i + 1)) }))),
-      ...state.targets.map((t) => OutputCell(ctx, s, t, cellW, cellH)),
-      Item({ width: cellW / 2, height: cellH }),
-    ]),
-    AddTile(rowHeadW, Style.space(45), "Source", "Add source images"),
-  ] });
-  const [cs, ct] = (state.current || "").split("|");
-  return Shell(ctx, ScrollView({ Layout: { fillWidth: true, fillHeight: true }, children: Column({ width: "fill", spacing: Style.spacing.lg, children: [
-    grid,
-    RowLayout({ width: "fill", spacing: Style.spacing.controlGap, children: [
-      Text({ text: `${cs} → ${titleOf(ct)}`, color: fg(), font: { pixelSize: Style.font.body, bold: true } }),
-      Caption(state.outputs[state.current] || "planned"),
-      Item({ Layout: { fillWidth: true } }),
-      ActionButton({ text: "Save to " + titleOf(ct), iconText: "󰋩" }),
-      ActionButton({ text: "Save as…" }),
-      IconAction({ iconText: "󰁌", tooltipText: "Full size · Space" }),
-    ] }),
-    PanelSeparator({ width: "fill", foreground: fg() }),
-    RowLayout({ width: "fill", spacing: Style.spacing.lg, children: [
-      Item({ Layout: { preferredWidth: Math.round(fullW * 0.45), alignment: "top" } }, Section(`REFERENCES · ${titleOf(focus).toUpperCase()}`, RefTiles(ctx, Style.space(72), Style.space(40)), Caption(`${state.picked.length}/13`))),
-      Item({ Layout: { fillWidth: true, alignment: "top" } }, Section("PROMPT", PromptInput(ctx, 5), Caption("shared by all"))),
-    ] }),
-  ] }) }));
+    ] });
+    const grid = Grid({ columns: cols + 1, rowSpacing: Style.spacing.sm, columnSpacing: Style.spacing.sm, children: [
+      Item({ width: rowHeadW, height: Style.space(44) }, Caption("source ╲ theme", { anchors: { centerIn: true } })),
+      ...state.targets.map(themeHead),
+      AddTile({ width: cellW / 2, height: Style.space(44), tooltipText: "Add target theme" }),
+      ...state.sources.flatMap((s, i) => [
+        Item({ width: rowHeadW, height: cellH }, Item({ anchors: { verticalCenter: true }, width: rowHeadW, height: Style.space(45) },
+          ImageTile({ source: asset(s), width: rowHeadW, height: Style.space(45), tooltipText: "~/Pictures/" + s, badge: String(i + 1) }))),
+        ...state.targets.map((t) => OutputCell(ctx, s, t, cellW, cellH)),
+        Item({ width: cellW / 2, height: cellH }),
+      ]),
+      AddTile({ width: rowHeadW, height: Style.space(45), label: "Source", tooltipText: "Add source images" }),
+    ] });
+    const [cs, ct] = (state.current || "").split("|");
+    return Column({ width: "fill", spacing: Style.spacing.lg, children: [
+      grid,
+      RowLayout({ width: "fill", spacing: Style.spacing.controlGap, children: [
+        Text({ text: `${cs} → ${titleOf(ct)}`, color: fg(), font: { pixelSize: Style.font.body, bold: true } }),
+        Caption(state.outputs[state.current] || "planned"),
+        Item({ Layout: { fillWidth: true } }),
+        ActionButton({ text: "Save to " + titleOf(ct), iconText: "󰋩" }),
+        ActionButton({ text: "Save as…" }),
+        IconAction({ iconText: "󰁌", tooltipText: "Full size · Space" }),
+      ] }),
+      PanelSeparator({ width: "fill", foreground: fg() }),
+      RowLayout({ width: "fill", spacing: Style.spacing.lg, children: [
+        Item({ Layout: { preferredWidth: Math.round(fullW * 0.45), alignment: "top" } }, Section(`REFERENCES · ${titleOf(focus).toUpperCase()}`, RefTiles(ctx, Style.space(72), Style.space(40)), Caption(`${state.picked.length}/13`))),
+        Item({ Layout: { fillWidth: true, alignment: "top" } }, Section("PROMPT", PromptInput(ctx, 5), Caption("shared by all"))),
+      ] }),
+    ] });
+  };
+  return Shell(ctx, ScrollView({ Layout: { fillWidth: true, fillHeight: true }, children: Measured({ width: "fill" }, body) }));
 }
 
 // ---------------------------------------------------------------- round
-
-const windowColor = () => rgba(Color.menu.background.r, Color.menu.background.g, Color.menu.background.b, 1);
 
 export default {
   title: "Omatinta · round 1 layouts",
@@ -359,13 +275,13 @@ export default {
   },
   variants: [
     { id: "a", title: "A · Studio (inputs left, result right)",
-      notes: "Two panes: the recipe scrolls on the left (sources, theme list with previews and palettes, references for the focused theme, prompt); the right pane is a large result plus the batch strip. Not in the kit: TextArea (prompt), image tiles with badges, vertical separator (Rectangle glue), theme rows are CursorSurface compositions.",
+      notes: "Two panes: the recipe scrolls on the left (sources, theme list with previews and palettes, references for the focused theme, prompt); the right pane is a large result plus the batch strip. Compositions (docs/qml-mapping.md): TextArea (prompt), ImageTile + Badge, AddTile, VerticalSeparator; theme rows are CursorSurface compositions.",
       windowColor, render: StudioView },
     { id: "b", title: "B · Result first (single column)",
-      notes: "Result is the hero at the top with prev/next through the batch; below, a labelled recipe form: source tray, theme chips (palette + name), references, prompt. Degrades best to narrow windows. Not in the kit: TextArea, image tiles with badges, theme chips (CursorSurface composition).",
+      notes: "Result is the hero at the top with prev/next through the batch; below, a labelled recipe form: source tray, theme chips (palette + name), references, prompt. Degrades best to narrow windows. Compositions (docs/qml-mapping.md): TextArea, ImageTile + Badge, AddTile; theme chips are CursorSurface compositions.",
       windowColor, render: ResultFirstView },
     { id: "c", title: "C · Batch matrix",
-      notes: "The source × theme batch is the main surface: rows are sources, columns are themes, each cell is an output with its status. Click a cell for its actions; click a theme column to edit its references. Not in the kit: TextArea, image tiles with badges, grid cells (CursorSurface composition), spinner is a rotating glyph.",
+      notes: "The source × theme batch is the main surface: rows are sources, columns are themes, each cell is an output with its status. Click a cell for its actions; click a theme column to edit its references. Compositions (docs/qml-mapping.md): TextArea, ImageTile + Badge, AddTile; grid cells are CursorSurface compositions; the spinner is a rotating glyph (RotationAnimator).",
       windowColor, render: MatrixView },
   ],
 };
