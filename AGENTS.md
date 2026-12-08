@@ -21,12 +21,16 @@ Kit rules:
 - Explorer-only props start with `kit` (kitHover, kitPopupOpen, …) and never
   reach QML.
 - Mockups (`mockups/<id>/round.js`) use kit components and tokens only: no hex
-  colors and no raw px.
+  colors and no raw px. Reusable pieces go in `kit/compose.js` (generic) or
+  `mockups/_shared/<app>.js` (one app). Each needs a QML recipe in
+  `docs/qml-mapping.md`. Size with `aspectRatio` / `Measured`, not
+  hand-computed widths.
 - After touching `kit/`, `gallery/` or tokens, run `scripts/fidelity.py`.
   Gallery heights must match exactly, and pixels off by more than 64 must
   stay under about 2%. If the numbers change, update `docs/fidelity.md`.
-- Regenerate `kit/generated/themes.js` with `scripts/gen-tokens.py`; never
-  edit it by hand.
+- Regenerate `kit/generated/themes.js` with `scripts/gen-tokens.py`, and the
+  theme thumbnails (`assets/themes/`, `kit/generated/theme-assets.js`) with
+  `scripts/gen-theme-assets.py`. Never edit them by hand.
 
 Skills (`.claude/skills/`, mirrored at `.agents/skills/`): mockup-round,
 fidelity-check, port-to-qml, sync-kit.

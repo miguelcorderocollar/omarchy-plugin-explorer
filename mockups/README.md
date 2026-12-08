@@ -8,7 +8,11 @@ mockups/
   index.js                 registry (scripts/new-round.py appends to it)
   <round-id>/round.js      the round
   <round-id>/assets/       images the variants use (small, committed)
+  _shared/<app>.js         an app's own components, shared by its rounds
 ```
+
+Start one with `scripts/new-round.py <id> [--app omatinta] [--variants a,b,c]`
+(a minimal template) or `--from <round>` (a copy of an existing round).
 
 `round.js` default-exports:
 
@@ -30,7 +34,31 @@ export default {
 
 `render` returns one node built from `kit/*` (and plain `el()` only for
 layout glue). `set(patch)` re-renders that variant with new state, so
-clicks can switch views, toggle options, open popups.
+clicks can switch views, toggle options, open popups. `frame.width` /
+`frame.height` are the window (or card) size.
+
+What to build with, in order of preference:
+
+1. `kit/core.js`, `kit/controls.js`, `kit/surfaces.js`: qs.Ui and QtQuick.
+2. `kit/compose.js`: `TextArea`, `ImageTile`, `Badge`, `AddTile`,
+   `VerticalSeparator`, `Caption`. Each has a QML recipe in
+   `docs/qml-mapping.md`.
+3. `mockups/_shared/<app>.js`: the app's own components (Omatinta's
+   `ActionButton`, `IconAction`, `PromptInput`, `SourceThumbnail`,
+   `ReferenceTile`, `ColorSwatch`, `Section`, `PaletteStrip`). When a round
+   invents a piece that gets picked, move it here and add a row to the
+   mapping doc.
+
+Sizing: say it the way QML would. `aspectRatio: 16 / 9` on any item gives
+`height: width * 9 / 16`. `Measured({ width: "fill" }, ({ width }) => …)`
+renders its content with the measured width, like a binding to
+`pane.width`, so you never subtract paddings and gaps from `frame.width` by
+hand.
+
+Other themes: `themeInfo(id)` (title, light/dark, palette, preview and
+wallpaper thumbnail URLs), `paletteOf(id)` and `wallpaperOf(id, i)` from
+`kit/themes.js`. The thumbnails come from `scripts/gen-theme-assets.py`; don't
+copy theme images into a round.
 
 Rules (so the port to QML stays mechanical):
 
@@ -44,3 +72,11 @@ Rules (so the port to QML stays mechanical):
 
 URLs: `workbench.html?round=<id>&view=compare&variants=a,b` and
 `&view=matrix&variant=a&themes=tokyo-night,catppuccin-latte,rose-pine`.
+Add `&frame=window-760x850` or `&frame=window-580x520` (Omatinta's default
+and minimum windows) and `&zoom=50` to see several frames at once.
+
+Captures for people: `scripts/shot.py 'workbench.html?round=<id>&view=compare&capture=1' out.png --size 2000x1000`.
+`capture=1` draws a neutral backdrop, and shot.py crops the image to the
+frames. Compare and matrix captures keep a title strip per frame;
+`&labels=notes` adds the notes and `&labels=0` drops the titles.
+`capture=key` (a magenta backdrop with no margin) is for `scripts/fidelity.py`.

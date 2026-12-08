@@ -15,6 +15,7 @@ description: Bring the HTML kit up to date after Omarchy changes its shell Ui co
    - dev-gallery/GalleryPanel.qml → `gallery/gallery.js`
    - A new Ui component gets the same name and props, plus a row in `docs/qml-mapping.md`.
 3. If themes or a shell.toml changed, run `scripts/gen-tokens.py`. It rewrites `kit/generated/themes.js` from every installed and user theme.
+   If theme previews or backgrounds changed, also run `scripts/gen-theme-assets.py`, which regenerates `assets/themes/` and `kit/generated/theme-assets.js`.
 4. Run the fidelity-check skill (`scripts/fidelity.py`) and fix regressions until the sizes match again.
 5. Run `scripts/sync-check.py --update` to refresh the snapshot. Commit it together with the kit changes, and name the Omarchy version in the message.
 6. Upstream sources (read only):
