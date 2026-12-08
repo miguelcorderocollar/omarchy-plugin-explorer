@@ -168,6 +168,11 @@ export function item(node, p) {
   if (L.fillHeight) { node.dataset.fillHeight = "1"; }
   if (L.preferredWidth !== undefined) { s.width = px(L.preferredWidth); s.flexShrink = "0"; }
   if (L.preferredHeight !== undefined) { s.height = px(L.preferredHeight); }
+  // aspectRatio (width / height): the explorer's spelling of the QML binding
+  // `height: width / aspectRatio` (e.g. 16 / 9 -> `height: width * 9 / 16`).
+  if (p.aspectRatio && h == null && L.preferredHeight === undefined) {
+    s.aspectRatio = String(p.aspectRatio); s.height = "auto"; s.minHeight = "0";
+  }
   if (L.minimumWidth !== undefined) s.minWidth = px(L.minimumWidth);
   if (L.maximumWidth !== undefined) s.maxWidth = px(L.maximumWidth);
   if (L.alignment) node.dataset.align = L.alignment;
@@ -424,6 +429,36 @@ export function Live(init, render, key) {
   };
   node = render(state, set) || document.createComment("live");
   return node;
+}
+
+// ---------------------------------------------------------------- Measured
+
+// A size binding: QML children bind to `parent.width` (or `pane.width`);
+// HTML only knows a box's width after layout. Measured lays out an Item
+// (width "fill" by default), then renders `render({ width, height })` into it
+// and re-renders whenever its width changes (and its height too when the item
+// is given one: `height`, or `Layout.fillHeight`). Port: drop the wrapper and
+// bind to the item's width, e.g.
+//   Measured({ Layout: { fillWidth: true } }, ({ width }) => Flow(... (width - 3 * gap) / 4 ...))
+//   Item { id: pane; Layout.fillWidth: true; Flow { width: pane.width; ... (pane.width - 3 * gap) / 4 } }
+export function Measured(props = {}, render) {
+  const tokens = currentTokens();
+  const p = normalize(props);
+  const host = item(el("div", "qs-item qs-measured"), { width: "fill", ...p });
+  const tracksHeight = p.height != null || !!p.Layout?.fillHeight || p.anchors?.fill;
+  let last = null;
+  const draw = () => {
+    if (!host.isConnected) { observer.disconnect(); return; }
+    // clientWidth is in the element's own CSS px (unaffected by the stage zoom).
+    const size = { width: host.clientWidth, height: tracksHeight ? host.clientHeight : 0 };
+    const key = `${size.width}x${size.height}`;
+    if (key === last || !size.width) return;
+    last = key;
+    host.replaceChildren(...flat(renderWith(tokens, () => render(size))));
+  };
+  const observer = new ResizeObserver(draw);
+  observer.observe(host);
+  return host;
 }
 
 // Signals: `on<Signal>` props become DOM listeners or direct calls.

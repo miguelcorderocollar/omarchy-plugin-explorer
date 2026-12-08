@@ -63,7 +63,8 @@ const PALETTE_DEFAULTS = {
   urgent: "#a55555", warning: "#c4a35a", muted: "#707880",
 };
 
-function loadColors(raw) {
+// colors.toml text -> resolved roles (Color.qml's fallbacks) + every named key.
+export function loadColors(raw) {
   const named = Object.create(null);
   let nextUrgent = PALETTE_DEFAULTS.urgent;
   let nextWarning = PALETTE_DEFAULTS.warning;
