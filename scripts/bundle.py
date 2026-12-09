@@ -7,7 +7,7 @@ zip, any static host).
   scripts/bundle.py omatinta-r3 .cache/bundle --rounds omatinta-r3,omatinta-baseline
   scripts/bundle.py omatinta-r3 .cache/bundle --view r3-compare
 
-Copies kit/, workbench/, explorer.css, assets/themes, mockups/_shared and the
+Copies kit/, workbench/, explorer.css, assets/themes, the icon, mockups/_shared and the
 round folders, rewrites mockups/index.js to just those rounds, and writes
 index.html from workbench.html with a boot script:
 
@@ -42,7 +42,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 GENERATOR = "omarchy-plugin-explorer/scripts/bundle.py"
-COPY = ["kit", "workbench", "explorer.css", "assets/themes", "mockups/_shared"]
+COPY = ["kit", "workbench", "explorer.css", "assets/themes", "assets/icon.svg", "mockups/_shared"]
 SKIP = {"__pycache__", ".DS_Store"}
 PORTABLE_SKIP = SKIP | {"local"}  # kit/generated/local/
 

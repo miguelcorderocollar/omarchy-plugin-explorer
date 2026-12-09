@@ -1,6 +1,8 @@
-# Omarchy Plugin Explorer
+<p align="center"><img src="assets/icon.svg" width="112" height="112" alt="Omarchy Plugin Explorer icon: the Omarchy O drawn as lines of code"></p>
 
-**Design Omarchy shell plugins in the browser, in every theme, then port them to QML line by line.**
+<h1 align="center">Omarchy Plugin Explorer</h1>
+
+<p align="center"><strong>Design Omarchy shell plugins in the browser, in every theme, then port them to QML line by line.</strong></p>
 
 The explorer is a pixel-faithful HTML copy of [Omarchy](https://github.com/omacom/omarchy)'s
 shell UI kit (`qs.Ui`) and its `Color` / `Style` / `Border` tokens. You sketch
