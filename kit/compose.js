@@ -13,7 +13,7 @@
 //
 // App-specific compositions (an app's own ActionButton etc.) live in
 // mockups/_shared/<app>.js.
-import { Color, Style, Border, px, el, item, surface, cssColor, lineHeight, normalize, flat, FONT_METRICS, Text, Column, Rectangle, Image } from "./core.js";
+import { Color, Style, Border, px, el, item, surface, cssColor, lineHeight, normalize, flat, FONT_METRICS, Text, Column, Rectangle, Image, typed } from "./core.js";
 import { CursorSurface, PanelToolTip, TextField } from "./controls.js";
 import { darker, rgba, color as qcolor } from "./qt.js";
 
@@ -158,3 +158,12 @@ export function SearchField(props = {}) {
   if (trailing) field.appendChild(el("div", "qs-searchfield-trailing", { position: "absolute", right: px(Style.space(2)), top: "0", bottom: "0", display: "flex", alignItems: "center" }, trailing));
   return field;
 }
+
+// QML type tags (kit/core.js `typed`).
+Caption = typed("Caption", Caption, (text, p) => ({ text, ...p }));
+TextArea = typed("TextArea", TextArea);
+Badge = typed("Badge", Badge);
+ImageTile = typed("ImageTile", ImageTile);
+AddTile = typed("AddTile", AddTile);
+VerticalSeparator = typed("VerticalSeparator", VerticalSeparator);
+SearchField = typed("SearchField", SearchField);

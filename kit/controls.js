@@ -10,7 +10,7 @@
 import {
   Color, Style, Border, Util, Qt, px, cssColor, el, item, normalize, flat,
   Item, Text, Row, Column, surface, repaint, BorderSurface, tooltipNode,
-  lineHeight, textWidth, emit, currentTokens, renderWith,
+  lineHeight, textWidth, emit, currentTokens, renderWith, typed,
 } from "./core.js";
 import { darker, color as qcolor, rgba } from "./qt.js";
 
@@ -1023,3 +1023,26 @@ export function EdgeMist(props = {}) {
 }
 
 export { Text, Item, Row, Column };
+
+// QML type tags (kit/core.js `typed`).
+Button = typed("Button", Button);
+ButtonGroup = typed("ButtonGroup", ButtonGroup);
+PanelToolTip = typed("PanelToolTip", PanelToolTip);
+PanelActionButton = typed("PanelActionButton", PanelActionButton);
+HeroButton = typed("HeroButton", HeroButton);
+PanelSectionHeader = typed("PanelSectionHeader", PanelSectionHeader);
+PanelSeparator = typed("PanelSeparator", PanelSeparator);
+CursorSurface = typed("CursorSurface", CursorSurface);
+PanelSlider = typed("PanelSlider", PanelSlider);
+TextField = typed("TextField", TextField);
+FilterInput = typed("FilterInput", FilterInput);
+NumberField = typed("NumberField", NumberField);
+ToggleSwitch = typed("ToggleSwitch", ToggleSwitch);
+Toggle = typed("Toggle", Toggle);
+Dropdown = typed("Dropdown", Dropdown);
+SearchableDropdown = typed("SearchableDropdown", SearchableDropdown);
+MultiSelect = typed("MultiSelect", MultiSelect);
+PanelHero = typed("PanelHero", PanelHero);
+PopupMenuRow = typed("PopupMenuRow", PopupMenuRow);
+ConfirmDialog = typed("ConfirmDialog", ConfirmDialog);
+EdgeMist = typed("EdgeMist", EdgeMist);

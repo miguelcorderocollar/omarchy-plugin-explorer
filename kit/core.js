@@ -140,6 +140,30 @@ export function el(tag, className, style, children) {
   return node;
 }
 
+// ---------------------------------------------------------------- QML type tags
+
+// Every kit component tags the node it returns with its QML type and the
+// props it was called with; the workbench inspector (Alt+hover) and
+// scripts/spec.py read them through kit/inspect.js. A composition that
+// returns another component's node re-tags it and keeps the inner types as
+// `bases` (ImageTile → CursorSurface). Rounds can tag their own pieces:
+// `const OutputCell = typed("OutputCell", (ctx, key) => …, (ctx, key) => ({ key }))`.
+const META = new WeakMap();
+export const qmlMeta = (node) => (node && META.get(node)) || null;
+export function tag(node, type, props) {
+  if (!type || !(node instanceof Element)) return node;
+  const prev = META.get(node);
+  const bases = prev ? [prev.type, ...prev.bases].filter((t) => t !== type) : [];
+  META.set(node, { type, bases, props: plainProps(props), tokens: CTX });
+  node.dataset.qmlType = type;
+  return node;
+}
+const plainProps = (p) => (p && typeof p === "object" && !Array.isArray(p) && !(p instanceof Node) ? p : {});
+export function typed(type, fn, propsOf = plainProps) {
+  const wrapped = { [type](...a) { return tag(fn.apply(this, a), type, propsOf(...a)); } }[type];
+  return Object.assign(wrapped, fn);
+}
+
 // ---------------------------------------------------------------- Item props
 
 const sizeVal = (v) => (v === undefined || v === null ? null : v === "fill" || v === "parent" ? "100%" : px(v));
@@ -266,27 +290,28 @@ Object.assign(Text, {
   AlignLeft: Qt.AlignLeft, AlignHCenter: Qt.AlignHCenter, AlignRight: Qt.AlignRight,
 });
 
-function positioner(cls, defaultSpacing) {
-  return (props = {}, children) => {
-    const [p, kids] = args(props, children);
-    const node = el("div", cls, { gap: px(p.spacing ?? defaultSpacing) }, kids);
-    if (p.rowSpacing !== undefined) node.style.rowGap = px(p.rowSpacing);
-    if (p.columnSpacing !== undefined) node.style.columnGap = px(p.columnSpacing);
-    if (p.columns) node.style.gridTemplateColumns = `repeat(${p.columns}, auto)`;
-    if (p.padding !== undefined) node.style.padding = px(p.padding);
-    const pads = { topPadding: "paddingTop", rightPadding: "paddingRight", bottomPadding: "paddingBottom", leftPadding: "paddingLeft" };
-    for (const [k, prop] of Object.entries(pads)) if (p[k] !== undefined) node.style[prop] = px(p[k]);
-    return item(node, p);
-  };
+function positioner(cls, defaultSpacing, type) {
+  return (props = {}, children) => tag(positioned(cls, defaultSpacing, props, children), type, props);
+}
+function positioned(cls, defaultSpacing, props, children) {
+  const [p, kids] = args(props, children);
+  const node = el("div", cls, { gap: px(p.spacing ?? defaultSpacing) }, kids);
+  if (p.rowSpacing !== undefined) node.style.rowGap = px(p.rowSpacing);
+  if (p.columnSpacing !== undefined) node.style.columnGap = px(p.columnSpacing);
+  if (p.columns) node.style.gridTemplateColumns = `repeat(${p.columns}, auto)`;
+  if (p.padding !== undefined) node.style.padding = px(p.padding);
+  const pads = { topPadding: "paddingTop", rightPadding: "paddingRight", bottomPadding: "paddingBottom", leftPadding: "paddingLeft" };
+  for (const [k, prop] of Object.entries(pads)) if (p[k] !== undefined) node.style[prop] = px(p[k]);
+  return item(node, p);
 }
 // QML positioners: no stretching, top/left aligned, spacing 0 by default.
-export const Row = positioner("qs-row", 0);
-export const Column = positioner("qs-column", 0);
-export const Flow = positioner("qs-flow", 0);
-export const Grid = positioner("qs-grid", 0);
+export const Row = positioner("qs-row", 0, "Row");
+export const Column = positioner("qs-column", 0, "Column");
+export const Flow = positioner("qs-flow", 0, "Flow");
+export const Grid = positioner("qs-grid", 0, "Grid");
 // QtQuick.Layouts: spacing 5 by default; RowLayout centers vertically.
-export const RowLayout = positioner("qs-rowlayout", 5);
-export const ColumnLayout = positioner("qs-columnlayout", 5);
+export const RowLayout = positioner("qs-rowlayout", 5, "RowLayout");
+export const ColumnLayout = positioner("qs-columnlayout", 5, "ColumnLayout");
 
 // A flexible gap in a RowLayout: `Item { Layout.fillWidth: true }`.
 export const Spacer = () => Item({ Layout: { fillWidth: true } });
@@ -477,3 +502,11 @@ export function emit(p, name, ...a) {
 }
 
 export { qname, Geometry };
+
+Item = typed("Item", Item);
+Text = typed("Text", Text);
+Rectangle = typed("Rectangle", Rectangle);
+Image = typed("Image", Image);
+ScrollView = typed("ScrollView", ScrollView);
+BorderSurface = typed("BorderSurface", BorderSurface);
+Measured = typed("Measured", Measured);

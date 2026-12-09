@@ -9,6 +9,14 @@ Ground truth: `/usr/share/omarchy/shell/Ui/*.qml` and
 `/usr/share/omarchy/shell/Commons/*.qml`. Sync procedure:
 `.claude/skills/sync-kit/SKILL.md`.
 
+Every kit node is tagged with its QML type (`data-qml-type`, set by `tag` /
+`typed` in `kit/core.js`). The workbench inspector (Alt+hover) and
+`scripts/spec.py` read those tags, so the names in feedback and specs are
+the names in this file. Compositions keep the types they are built from as
+`bases`: `ImageTile(CursorSurface)` ports with the ImageTile recipe, which
+starts from a CursorSurface. Wrap a round's own component with
+`typed("Name", fn, propsOf)` so it shows up by name too.
+
 ## Imports
 
 | HTML (ES module) | QML |

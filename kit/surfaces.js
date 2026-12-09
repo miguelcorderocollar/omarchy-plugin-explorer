@@ -7,7 +7,7 @@
 // and morph animations are not reproduced (see docs/qml-mapping.md).
 import {
   Color, Style, Border, Util, px, el, item, normalize, flat, surface, cssColor,
-  Text, Item, lineHeight, tooltipNode, emit, baselineShift, FONT_METRICS,
+  Text, Item, lineHeight, tooltipNode, emit, baselineShift, FONT_METRICS, typed,
 } from "./core.js";
 import { color as qcolor, darker } from "./qt.js";
 
@@ -65,7 +65,7 @@ export function FloatingWindow(props = {}, children) {
   frame.style.padding = px(bs);
   return item(frame, { ...p, width: undefined, height: undefined });
 }
-export const AppWindow = FloatingWindow;
+export function AppWindow(props, children) { return FloatingWindow(props, children); }
 
 // OverlayWindow: a transparent full-screen layer; children place themselves.
 export function OverlayWindow(props = {}, children) {
@@ -264,3 +264,17 @@ export function SizedImage(props = {}) {
   img.alt = p.alt || "";
   return item(el("div", "qs-item qs-sizedimage", { overflow: p.crop ? "hidden" : null }, img), p);
 }
+
+// QML type tags (kit/core.js `typed`).
+KeyboardPanel = typed("KeyboardPanel", KeyboardPanel);
+PopupCard = typed("PopupCard", PopupCard);
+FloatingWindow = typed("FloatingWindow", FloatingWindow);
+OverlayWindow = typed("OverlayWindow", OverlayWindow);
+OpticalGlyph = typed("OpticalGlyph", OpticalGlyph);
+Bar = typed("Bar", Bar);
+WidgetButton = typed("WidgetButton", WidgetButton);
+BarIconButton = typed("BarIconButton", BarIconButton);
+BarIndicator = typed("BarIndicator", BarIndicator);
+BarWidget = typed("BarWidget", BarWidget);
+SizedImage = typed("SizedImage", SizedImage);
+AppWindow = typed("AppWindow", AppWindow);

@@ -2,7 +2,7 @@
 // once for every Omatinta round. Each mirrors the named QML file, so a port
 // keeps using that file; new pieces invented in a round belong in the round
 // until they are picked, then move here with a note in docs/qml-mapping.md.
-import { Color, Style, Border, px, el, item, surface, Item, Text, Row, Column, RowLayout, Rectangle, Image } from "../../kit/core.js";
+import { Color, Style, Border, px, el, item, surface, typed, Item, Text, Row, Column, RowLayout, Rectangle, Image } from "../../kit/core.js";
 import { Button, PanelActionButton, PanelSectionHeader, PanelToolTip } from "../../kit/controls.js";
 import { TextArea, Badge } from "../../kit/compose.js";
 import { paletteOf, themeInfo } from "../../kit/themes.js";
@@ -22,13 +22,13 @@ export const titleOf = (id) => themeInfo(id).title;
 
 // ActionButton.qml / IconAction.qml: bordered, focusable, one control height.
 export const controlSize = () => Math.max(Style.spacing.controlHeight, Style.font.body + Style.spacing.controlPaddingY * 2 + 2);
-export const ActionButton = (p) => Button({
+export const ActionButton = typed("ActionButton", (p) => Button({
   focusable: true, bordered: true, iconSize: p.fontSize ?? Style.font.body, height: controlSize(),
   opacity: p.enabled === false ? 0.4 : 1, ...p,
-});
-export const IconAction = (p) => PanelActionButton({
+}));
+export const IconAction = typed("IconAction", (p) => PanelActionButton({
   focusable: true, bordered: true, size: controlSize(), opacity: p.enabled === false ? 0.4 : 1, ...p,
-});
+}));
 
 // PromptInput.qml (QQC TextArea in kit chrome). Edits write state.prompt
 // without a re-render so the caret stays put.
@@ -76,10 +76,10 @@ export function ReferenceTile({ src, picked, onToggled }) {
 }
 
 // A labelled block: PanelSectionHeader row (+ trailing item), then content.
-export const Section = (title, children, trailing) => Column({ width: "fill", spacing: Style.spacing.sm, children: [
+export const Section = typed("Section", (title, children, trailing) => Column({ width: "fill", spacing: Style.spacing.sm, children: [
   RowLayout({ width: "fill", spacing: Style.spacing.sm, children: [PanelSectionHeader({ text: title, foreground: fg(), Layout: { fillWidth: true } }), trailing] }),
   ...[].concat(children),
-] });
+] }), (title) => ({ text: title }));
 
 // A target theme's colors as a strip of squares (data: its colors.toml).
 // `framed`: a 1px hairline (foreground at 0.3) around the strip so swatches
@@ -96,3 +96,10 @@ export function PaletteStrip(id, size = Style.space(10), keys = SWATCH_KEYS, { f
   return Rectangle({ color: "transparent", border: { width: 1, color: rgba(c.r, c.g, c.b, 0.3) }, width: size * keys.length + 2, height: size + 2 },
     Row({ x: 1, y: 1, spacing: 0, children: swatches }));
 }
+
+// QML type tags: the Omatinta file each one mirrors (kit/core.js `typed`).
+PromptInput = typed("PromptInput", PromptInput, (ctx, lines = 4) => ({ lines }));
+ColorSwatch = typed("ColorSwatch", ColorSwatch, (color, copied) => ({ color, copied }));
+SourceThumbnail = typed("SourceThumbnail", SourceThumbnail, ({ path, index, count }) => ({ source: path, index, count }));
+ReferenceTile = typed("ReferenceTile", ReferenceTile, ({ src, picked }) => ({ source: src, selected: picked }));
+PaletteStrip = typed("PaletteStrip", PaletteStrip, (id, size, keys, opts) => ({ theme: id, size, ...(opts || {}) }));
