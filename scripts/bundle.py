@@ -42,7 +42,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 GENERATOR = "omarchy-plugin-explorer/scripts/bundle.py"
-COPY = ["kit", "workbench", "explorer.css", "assets/themes", "assets/icon.svg", "mockups/_shared"]
+COPY = ["kit", "workbench", "explorer.css", "assets/themes", "assets/icon.svg", "assets/icon-dark.svg", "mockups/_shared"]
 SKIP = {"__pycache__", ".DS_Store"}
 PORTABLE_SKIP = SKIP | {"local"}  # kit/generated/local/
 

@@ -1,4 +1,9 @@
-<p align="center"><img src="assets/icon.svg" width="112" height="112" alt="Omarchy Plugin Explorer icon: the Omarchy O drawn as lines of code"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/icon-dark.svg">
+    <img src="assets/icon.svg" width="112" height="112" alt="Omarchy Plugin Explorer icon: the Omarchy O drawn as lines of code">
+  </picture>
+</p>
 
 <h1 align="center">Omarchy Plugin Explorer</h1>
 
