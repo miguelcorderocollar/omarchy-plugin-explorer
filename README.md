@@ -1,111 +1,167 @@
 # Omarchy Plugin Explorer
 
-A faithful HTML/CSS recreation of the Omarchy shell's UI kit: the `shell/Ui`
-components and the `Commons` `Color` / `Style` / `Border` tokens. Use it to
-sketch plugin and app UI in a browser, compare variants side by side across
-every installed theme, and then port the chosen design to QML almost
-mechanically.
+**Design Omarchy shell plugins in the browser, in every theme, then port them to QML line by line.**
 
-The kit can only do what the QML kit can do. Components have the same names
-and props as their QML counterparts, and sizes and colors come from the same
-token functions. The kit is checked pixel against pixel with Omarchy's own
-dev gallery, rendered by Quickshell.
+The explorer is a pixel-faithful HTML copy of [Omarchy](https://github.com/omacom/omarchy)'s
+shell UI kit (`qs.Ui`) and its `Color` / `Style` / `Border` tokens. You sketch
+a plugin's UI as a few variants in plain JavaScript, using the same component
+names and props as QML. You see them side by side, in every installed theme,
+light or dark, square or rounded. When one wins, it ports to QML one call per
+element.
 
-## Open it
+![One mockup in four themes: Tokyo Night, Catppuccin Latte, Solitude (rounded) and Gruvbox](docs/images/theme-matrix.png)
+
+<sub>One variant of the [Omatinta](https://github.com/miguelcorderocollar/omatinta)
+redesign rendered in four themes. Colors, borders, spacing, fonts and corner
+rounding all come from each theme, exactly as the shell computes them.</sub>
+
+## Why
+
+Iterating on QML UI means editing, reloading the shell and taking screenshots,
+one theme and one idea at a time. The explorer makes that loop instant and
+side by side, and it never touches your running shell. It doesn't trade
+accuracy for speed:
+
+- **Same vocabulary.** `RowLayout`, `PanelSectionHeader`, `CursorSurface`,
+  `Layout.fillWidth`, `Style.space(8)`, `Color.menu.text`: the names are the
+  QML ones, so the port is a translation, not a redesign.
+- **Same math.** Tokens are ported line for line from `shell/Commons`, and
+  each theme's `colors.toml` and `shell.toml` go through the same pipeline
+  as on the real desktop. Hyprland rounding and gaps resolve per theme, in
+  Omarchy's own load order.
+- **Checked against the real thing.** Omarchy's dev gallery is rendered in
+  an isolated offscreen Quickshell and compared pixel by pixel with the HTML
+  version. [Results below](#how-faithful).
+- **Honest limits.** Anything the QML kit can't do is listed in
+  [`docs/qml-mapping.md`](docs/qml-mapping.md), not faked.
+
+## Quick start
 
 ```bash
-scripts/serve                     # static server on http://127.0.0.1:8765 (any port: scripts/serve 9000)
+git clone https://github.com/miguelcorderocollar/omarchy-plugin-explorer
+cd omarchy-plugin-explorer
+scripts/serve        # http://127.0.0.1:8765
 ```
 
-- **Gallery**: http://127.0.0.1:8765/gallery.html is a 1:1 recreation of
-  Omarchy's dev gallery (`plugins/dev-gallery/GalleryPanel.qml`). Use it to
-  check the kit itself.
-- **Workbench**: http://127.0.0.1:8765/workbench.html?round=omatinta-baseline
-  shows mockup rounds:
-  - `&view=compare&variants=current,empty` puts 2–4 variants side by side.
-  - `&view=matrix&variant=current` shows one variant across themes.
-  - `&frame=…` sets the window, panel or popup size; `&zoom=50` zooms (percent);
-    `&decor=0` hides the Hyprland border.
-  - `&capture=1` drops the explorer chrome for screenshots. It uses a neutral
-    backdrop, and compare and matrix views keep a title strip per frame
-    (`&labels=notes` adds the notes, `&labels=0` drops the titles).
-  - A round with `flow: ["c", "a", "b", "d"]` gets ◀ / ▶ (and ←/→) in the
-    single view to walk its variants in that order.
-  - **Inspector**: hold Alt and hover any node (or tick *Inspect*) to outline
-    it and see its QML type (with the types a composition is built from), its
-    key props (font role, colour token, Layout, anchors) and its geometry in
-    the frame. Alt+click copies the description.
+- **Workbench**: <http://127.0.0.1:8765/workbench.html> shows the mockup rounds.
+- **Gallery**: <http://127.0.0.1:8765/gallery.html> is a 1:1 copy of Omarchy's dev gallery, the kit itself.
 
-The toolbar on both pages sets the theme (all 25 installed and user themes,
-light ones included), the Hyprland rounding, the font base size, whether your
-`shell.toml` applies, and motion. Every knob is also a URL parameter, so a
-view can be shared as a link.
+There's no build step: it's plain ES modules plus Python 3 scripts. Any
+modern browser works; fidelity is measured in Chromium. The repo ships a snapshot of Omarchy's 24 system
+themes, so it runs on any machine.
 
-Rounding and gaps follow each theme unless you override them (`&radius=8`,
-`&gaps=4`). `scripts/gen-tokens.py` resolves Hyprland's
-`decoration:rounding`, `rounding_power`, `gaps_out` and `border_size` in
-Omarchy's load order: Omarchy defaults (rounding 0), then the theme's
-`hyprland.lua` (Solitude: 6, squircle), then your `~/.config/hypr` files, then
-toggles. A matrix therefore shows rounded Solitude next to square Tokyo Night.
+On an Omarchy machine, run this to use your own themes, your `shell.toml` and
+your Hyprland settings:
 
-No build step: plain ES modules. A file opened as `file://` won't load the
-modules, so use the server.
+```bash
+scripts/gen-tokens.py && scripts/gen-theme-assets.py
+```
+
+The results go to the gitignored `kit/generated/local/` and `assets/local/`.
+
+## What's inside
+
+### Workbench: variants, themes and flows
+
+A **round** is one design question with 2–4 variants
+(`mockups/<round>/round.js`). The workbench has three views:
+
+- **Single**: one variant.
+- **Compare**: variants side by side.
+- **Theme matrix**: one variant across themes.
+
+Clicks work, because each variant has its own state. A round can declare a
+`flow` so ◀ / ▶ and the arrow keys walk its variants as a story: first run,
+running, failure, retry.
+
+![Two states of the same screen, compared in Rosé Pine](docs/images/compare.png)
+
+Every setting is a URL parameter, so any view is a shareable link:
+`?round=omatinta-r3&view=matrix&variant=a&themes=tokyo-night,catppuccin-latte`.
+Add `&frame=window-580x520` to try a narrow window, or `&capture=1` for a
+clean screenshot.
+
+### Inspector: every pixel has a QML name
+
+Hold <kbd>Alt</kbd> and hover any node. It is outlined, and the inspector shows
+its QML type (and what it's built from), its key props (font role, colour
+token, `Layout`, anchors) and its geometry in the window. <kbd>Alt</kbd>+click
+copies the description, so feedback names things the way the port will.
+
+![The inspector over an ImageTile: breadcrumb, type, geometry and props](docs/images/inspector.png)
+
+### Tools for review and porting
+
+| Command | What it does |
+| --- | --- |
+| `scripts/spec.py 'round=omatinta-r3&variant=a' --outline` | Prints the rendered tree, one QML type per line with props and x/y/w/h: the skeleton of the QML file. `--outline` gives text; without it you get JSON. |
+| `scripts/compare.py --mock '<query>' --qml shot.png` | Scores a screenshot of your real QML against the mock. Writes side-by-side, onion-skin and diff images. |
+| `scripts/bundle.py omatinta-r3 out/` | Writes a self-contained static copy (kit, rounds, font) to share as a page. Views open as `index.html#r3-a`. |
+| `scripts/shot.py '<page?query>' out.png` | Takes a headless screenshot of any view. |
+| `scripts/new-round.py <id> --app omatinta` | Scaffolds a new round. |
+
+## How faithful?
+
+![QML (left) vs HTML (middle) vs diff (right) for part of the dev gallery](docs/images/fidelity.png)
+
+`scripts/fidelity.py` renders Omarchy's own `GalleryPanel.qml` offscreen and
+the HTML gallery in headless Chromium, then diffs them. Every case has
+**identical page heights**, and **under 2% of pixels** differ by more than 64
+levels. Those are glyph hinting and anti-aliasing, not layout. The same check
+on a real app screen ([Omatinta](https://github.com/miguelcorderocollar/omatinta)'s
+Generate view) gives 0.48%. The method, all the numbers and the images are in
+[`docs/fidelity.md`](docs/fidelity.md).
+
+## A design round, start to finish
+
+1. `scripts/new-round.py my-plugin-layout --variants a,b,c`
+2. Build each variant from kit components and tokens only: no hex colours,
+   no raw pixels. [`mockups/README.md`](mockups/README.md) has the format,
+   and `mockups/omatinta-r3` is a full example.
+3. Compare the variants, check the favourite in the theme matrix, and step
+   through its flow.
+4. Port it: run `scripts/spec.py` for the structure and use
+   [`docs/qml-mapping.md`](docs/qml-mapping.md) as the dictionary. Then run
+   `scripts/compare.py` against a screenshot of the QML.
+
+## Using it with coding agents
+
+The repo is set up for Claude Code and Codex: [`AGENTS.md`](AGENTS.md) is the
+brief, and `.claude/skills/` (mirrored in `.agents/skills/`) has four skills:
+
+- **mockup-round**: build a round
+- **port-to-qml**: port a variant
+- **fidelity-check**: check the kit against QML
+- **sync-kit**: follow an Omarchy update
+
+The type names from the inspector and `spec.py` give an agent and a human
+the same words for every element.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `kit/` | The kit. `core.js` holds primitives, layouts, `Text` and `Live`. `controls.js` holds `qs.Ui` controls. `surfaces.js` holds windows, `KeyboardPanel`, `PopupCard` and bar pieces. `tokens.js` and `geometry.js` hold the Commons tokens and border geometry, and `kit.css` the state painting. |
-| `kit/compose.js` | Compositions qs.Ui doesn't ship: `TextArea`, `SearchField`, `ImageTile`, `Badge`, `AddTile`, `VerticalSeparator`, `Caption`. Each has a QML recipe in the mapping doc. |
-| `kit/inspect.js` | Reads the QML type tags back from rendered nodes, for the inspector and `scripts/spec.py`. Explorer-only. |
-| `kit/themes.js` | Other themes' data: `themeInfo`, `paletteOf`, `wallpaperOf`. |
-| `kit/generated/themes.js` | Every theme's resolved colors and Hyprland overrides, plus machine settings (font, the Hyprland layers in load order). Generated by `scripts/gen-tokens.py`. |
-| `assets/themes/`, `kit/generated/theme-assets.js` | Preview and wallpaper thumbnails for every theme. Generated by `scripts/gen-theme-assets.py`. |
-| `gallery/`, `gallery.html` | The dev-gallery recreation. |
-| `workbench/`, `workbench.html` | The round viewer and frame presets. |
-| `mockups/<id>/round.js` | Design rounds. See `mockups/README.md`. |
-| `mockups/_shared/<app>.js`, `mockups/_shared/assets/<app>/` | An app's own components and demo images, shared by its rounds (`omatinta.js`). |
-| `fidelity/` | QML and HTML scenes used by the fidelity check. |
-| `tests/layout.html` | Geometry checks for anchors and layouts against what QML computes. |
-| `upstream/omarchy-shell/` | Snapshot of the Omarchy QML the kit mirrors, diffed by `scripts/sync-check.py`. |
-| `docs/qml-mapping.md` | HTML ↔ QML mapping, what the kit does not provide, and known rendering differences. |
-| `docs/fidelity.md`, `docs/fidelity/` | Fidelity method, latest results and compare images. |
-| `.claude/skills/` (also `.agents/skills/`) | Agent skills: mockup-round, fidelity-check, port-to-qml, sync-kit. |
-
-## Scripts
-
-| Command | What it does |
-| --- | --- |
-| `scripts/serve [port]` | Serves the repo on 127.0.0.1. |
-| `scripts/gen-theme-assets.py` | Writes small preview and wallpaper thumbnails per theme for `kit/themes.js`. |
-| `scripts/gen-tokens.py` | Rebuilds `kit/generated/themes.js` from `/usr/share/omarchy/themes`, `~/.config/omarchy/themes`, the shell font and the Hyprland rounding, gaps and border per theme (defaults → theme `hyprland.lua` → `~/.config/hypr` → toggles). |
-| `scripts/fidelity.py [--theme X --radius N --base N] [--omatinta] [--out DIR]` | Renders the real dev gallery in an isolated offscreen Quickshell and the HTML gallery in headless Chromium, then writes QML \| HTML \| diff images and numbers. |
-| `scripts/shot.py 'page?query' out.png --size WxH` | Takes a headless screenshot of any page, e.g. a workbench view. With `capture=1` the image is cropped to the frames. |
-| `scripts/bundle.py <round> OUT_DIR [--rounds a,b] [--variant v --frame F --radius N --theme T] [--view NAME]` | Writes a self-contained static copy of the workbench (embedded shell font, `manifest.json`). Named views open as `index.html#r3-a`, `#r3-compare`. |
-| `scripts/spec.py '<workbench query>' [--outline]` | Dumps one variant's rendered tree as JSON: QML type, key props, x/y/w/h, text, plus an indented outline. |
-| `scripts/compare.py --mock '<workbench query>' --qml shot.png [--crop x,y,w,h]` | Renders the mock at the screenshot's size and writes side-by-side, onion-skin and diff PNGs with a % score. |
-| `scripts/new-round.py <id> [--app omatinta] [--variants a,b] [--from <round>]` | Scaffolds a mockup round (minimal template, or a copy) and registers it. |
-| `scripts/layout-tests.py` | Runs `tests/layout.html` headless; prints PASS / FAIL for each case. |
-| `scripts/sync-check.py [--diff \| --update]` | Shows what changed in Omarchy's shell sources since the kit was last synced. |
-
-Requires Python 3 with Pillow, Chromium, and Quickshell (the last two only
-for the fidelity check and screenshots).
-
-## A design round
-
-1. `scripts/new-round.py omatinta-layout --app omatinta --variants a,b,c`.
-2. Edit `mockups/omatinta-layout/round.js`. Each variant's `render` builds the
-   UI from kit components, compositions (`kit/compose.js`), the app's shared
-   components and tokens only. Anything that isn't a qs.Ui type is named in
-   the variant's `notes`, not faked.
-3. Compare the variants with `workbench.html?round=omatinta-layout&view=compare`,
-   then check the favourite in the matrix view (dark, light, rounded).
-4. Port the chosen variant using `docs/qml-mapping.md`; the port-to-qml skill
-   walks through it.
+| `kit/` | The HTML kit: `core.js` (primitives, layouts, tokens context), `controls.js`, `surfaces.js`, `compose.js` (compositions with QML recipes), `tokens.js` (Commons port), `kit.css` |
+| `workbench/`, `gallery/` | The two pages |
+| `mockups/` | Design rounds; `_shared/<app>.js` holds an app's own components |
+| `docs/` | QML mapping, fidelity results, images |
+| `scripts/` | Serve, generate, screenshot, check, bundle |
+| `tests/layout.html` | Anchor, layout and per-theme rounding checks (`scripts/layout-tests.py`) |
+| `upstream/omarchy-shell/` | The Omarchy QML the kit mirrors; `scripts/sync-check.py` diffs it after updates |
 
 ## Safety
 
-The scripts read Omarchy (`/usr/share/omarchy`, your themes, `hyprctl`) and
-never write to it. The fidelity check runs Quickshell with a copied profile, a
-fake `HOME` and a stub `hyprctl`. It never restarts or reloads the live shell,
-and it stops only the processes it started.
+The scripts only read Omarchy (`/usr/share/omarchy`, your themes,
+`~/.config/hypr`, `hyprctl getoption`) and never write to it. The fidelity
+check runs Quickshell with a copied profile, a fake `HOME` and a stub
+`hyprctl`. It never restarts or reloads your shell, and it stops only the
+processes it started.
+
+**Requirements:** Python 3 and a browser. The screenshot and check scripts
+also need Pillow and Chromium; the fidelity check also needs Quickshell.
+
+## License
+
+[MIT](LICENSE). `upstream/omarchy-shell/` is a copy of Omarchy's QML, also
+MIT ([notice](upstream/LICENSE-omarchy)). This is an independent project, not
+affiliated with Omarchy.
