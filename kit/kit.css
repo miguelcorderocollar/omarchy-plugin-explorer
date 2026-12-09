@@ -227,6 +227,8 @@ button.qs-s { appearance: none; border: 0; margin: 0; background: none; font: in
 .qs-card { display: flex; flex-direction: column; overflow: hidden; }
 .qs-window-frame { display: inline-block; }
 .qs-window-client { position: relative; overflow: hidden; display: flex; flex-direction: column; }
+/* Hyprland decoration:rounding_power (set by FloatingWindow; window only). */
+.qs-window-client, .qs-window-frame::before, .qs-window-frame::after { corner-shape: var(--qs-corner-shape, round); }
 .qs-bar { display: flex; align-items: center; justify-content: space-between; position: relative; }
 .qs-bar-section { display: flex; align-items: center; }
 .qs-bar-center { position: absolute; left: 50%; translate: -50% 0; }

@@ -105,6 +105,10 @@ named views. `scripts/spec.py 'round=<id>&variant=a' --outline` prints the
 tree as text, and `scripts/compare.py --mock 'round=<id>&variant=a' --qml
 shot.png` scores a QML screenshot against the mock.
 
+Corners: rounding follows each theme (Solitude 6, most themes 0) unless the
+URL sets `&radius=N`. Don't force a radius to make a mock look softer; check
+it in a rounded theme in the matrix instead.
+
 Captures for people: `scripts/shot.py 'workbench.html?round=<id>&view=compare&capture=1' out.png --size 2000x1000`.
 `capture=1` draws a neutral backdrop, and shot.py crops the image to the
 frames. Compare and matrix captures keep a title strip per frame;

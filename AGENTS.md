@@ -29,6 +29,8 @@ Kit rules:
   and `scripts/fidelity.py`.
   Gallery heights must match exactly, and pixels off by more than 64 must
   stay under about 2%. If the numbers change, update `docs/fidelity.md`.
+- Rounding and gaps resolve per theme (`hyprlandOf` in kit/app.js, from the
+  layers gen-tokens.py records). Pass `radius=` only to test an override.
 - Regenerate `kit/generated/themes.js` with `scripts/gen-tokens.py`, and the
   theme thumbnails (`assets/themes/`, `kit/generated/theme-assets.js`) with
   `scripts/gen-theme-assets.py`. Never edit them by hand.

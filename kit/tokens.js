@@ -13,6 +13,8 @@
 //   userShellToml  the machine-level ~/.config/omarchy/shell.toml text
 //   fontFamily     what fontconfig's `monospace` resolves to
 //   reduceMotion   animations:enabled = false
+//   hyprland       explorer-only: the theme's resolved Hyprland options
+//                  (roundingPower, borderSize) for the FloatingWindow frame
 import { rgba, color as qcolor, name as qname, darker } from "./qt.js";
 import * as Geometry from "./geometry.js";
 

@@ -13,7 +13,8 @@
 // Geometry checks for the kit's QML layout vocabulary: each case builds a
 // tree, then compares child boxes (relative to the parent) with what QML
 // would compute. Run headless with scripts/layout-tests.py.
-import { readKnobs, tokensFor, themed } from "../kit/app.js";
+import { readKnobs, tokensFor, themed, hyprlandOf, THEMES } from "../kit/app.js";
+import { FloatingWindow } from "../kit/surfaces.js";
 import { Item, Rectangle, Row, Column, RowLayout, ColumnLayout, Style } from "../kit/core.js";
 import { CursorSurface } from "../kit/controls.js";
 import { Badge } from "../kit/compose.js";
@@ -86,7 +87,36 @@ for (const c of cases) {
   if (!ok) failed++;
   lines.push(`${ok ? "PASS" : "FAIL"} ${c.name}: got ${JSON.stringify(got)}${ok ? "" : ` want ${JSON.stringify(c.expect)}`}`);
 }
-lines.push(failed ? `${failed} FAILED of ${cases.length}` : `ALL ${cases.length} PASSED`);
+// Hyprland rounding resolves per theme (scripts/gen-tokens.py layers):
+// Omarchy defaults rounding 0; Solitude's hyprland.lua sets 6 with
+// rounding_power 3. User files and toggles apply on top for every theme.
+const defaultsOnly = [{ name: "Omarchy defaults", values: { rounding: 0, gapsOut: 10, borderSize: 2 } }, { theme: true }];
+const userSetsRounding = (THEMES.machine?.hyprland?.layers || []).some((l) => !l.theme && !l.name.startsWith("Omarchy defaults") && "rounding" in (l.values || {}));
+const tokenCases = [
+  ["tokyo-night rounding 0 (defaults + theme)", () => hyprlandOf("tokyo-night", defaultsOnly).rounding, 0],
+  ["solitude rounding 6 (defaults + theme)", () => hyprlandOf("solitude", defaultsOnly).rounding, 6],
+  ["solitude rounding_power 3", () => hyprlandOf("solitude", defaultsOnly).roundingPower, 3],
+  ["tokyo-night Style.cornerRadius, per-theme knob", () => tokensFor({ ...readKnobs(""), theme: "tokyo-night" }).Style.cornerRadius, userSetsRounding ? hyprlandOf("tokyo-night").rounding : 0],
+  ["solitude Style.cornerRadius, per-theme knob", () => tokensFor({ ...readKnobs(""), theme: "solitude" }).Style.cornerRadius, userSetsRounding ? hyprlandOf("solitude").rounding : 6],
+  ["matrix: each frame its own theme", () => [tokensFor(readKnobs("theme=solitude"), "tokyo-night").Style.cornerRadius, tokensFor(readKnobs("theme=tokyo-night"), "solitude").Style.cornerRadius].join(","), userSetsRounding ? `${hyprlandOf("tokyo-night").rounding},${hyprlandOf("solitude").rounding}` : "0,6"],
+  ["radius=12 overrides every theme", () => [tokensFor(readKnobs("radius=12"), "tokyo-night").Style.cornerRadius, tokensFor(readKnobs("radius=12"), "solitude").Style.cornerRadius].join(","), "12,12"],
+  ["solitude window: 6px squircle corners", () => {
+    const t = tokensFor({ ...readKnobs(""), theme: "solitude", radius: 6 }, "solitude");
+    const host = themed(t, () => FloatingWindow({ width: 80, height: 40 }), { background: false });
+    stage.replaceChildren(host);
+    const c = getComputedStyle(host.querySelector(".qs-window-client"));
+    return `${c.borderTopLeftRadius} ${c.getPropertyValue("--qs-corner-shape").trim()}`;
+  }, "6px superellipse(1.585)"],
+];
+for (const [name, fn, want] of tokenCases) {
+  let got;
+  try { got = fn(); } catch (e) { got = String(e); }
+  const ok = got === want;
+  if (!ok) failed++;
+  lines.push(`${ok ? "PASS" : "FAIL"} ${name}: got ${JSON.stringify(got)}${ok ? "" : ` want ${JSON.stringify(want)}`}`);
+}
+const total = cases.length + tokenCases.length;
+lines.push(failed ? `${failed} FAILED of ${total}` : `ALL ${total} PASSED`);
 document.getElementById("result").textContent = lines.join("\n");
 document.body.dataset.done = failed ? "fail" : "pass";
 </script>

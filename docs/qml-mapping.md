@@ -122,7 +122,7 @@ states QML derives from the pointer or keyboard; delete them when porting.
 | --- | --- | --- |
 | `KeyboardPanel({ contentWidth, contentHeight }, children)` | `KeyboardPanel { anchorItem; bar; contentWidth; contentHeight }` inside a `Panel` plugin | card only, at its settled position; `contentHeight: "auto"` = fit content (`fittedContentHeight` in QML) |
 | `PopupCard({ contentWidth, contentHeight }, children)` | `PopupCard { anchorItem; bar; owner; open; … }` | border via `localOrSurfaceSpec` like the QML |
-| `FloatingWindow({ width, height, color }, children)` / `AppWindow` | Quickshell `FloatingWindow { implicitWidth; implicitHeight; color }` | Hyprland border + rounding drawn around it (approximation, see gaps) |
+| `FloatingWindow({ width, height, color }, children)` / `AppWindow` | Quickshell `FloatingWindow { implicitWidth; implicitHeight; color }` | Hyprland border + rounding drawn around it, with the theme's `rounding_power` as a CSS `corner-shape: superellipse()` (approximation, see gaps) |
 | `OverlayWindow` | `OverlayWindow` | transparent full-area layer |
 | `Bar({ left, center, right })`, `barObject()` | the shell bar (`plugins/bar/Bar.qml`) and its `bar` object | for context in panel/popup frames |
 | `WidgetButton` | `WidgetButton` | `text active tooltipText fontSize horizontalMargin verticalPadding fixedWidth fixedHeight dimmed concealed interactive` → `pressed(button)` |
@@ -326,6 +326,16 @@ Flag these in a round's notes; porting them is not mechanical.
 - **Fonts other than the shell font**, `Text.RichText`, `Text.StyledText`.
 
 ## Rendering differences you may see
+
+- Corners: `Style.cornerRadius` is whatever `hyprctl getoption
+  decoration:rounding` reports, so in the explorer it resolves per theme in
+  Omarchy's load order (defaults 0 → theme `hyprland.lua` → `~/.config/hypr`
+  → toggles; see `scripts/gen-tokens.py`). Every shell surface (KeyboardPanel,
+  PopupCard, tooltips, controls) is a QML `Rectangle { radius }`: circular
+  corners whatever `rounding_power` says. Only the window that Hyprland
+  decorates (`FloatingWindow`) takes the squircle `rounding_power` shape
+  (Solitude: 3), drawn with CSS `corner-shape`; the shell can't read that
+  option, so a port never needs it.
 
 - Qt hints glyph outlines vertically, Chrome does not: cap heights can be a
   pixel taller/shorter. Baselines match (the kit measures Chrome's baseline

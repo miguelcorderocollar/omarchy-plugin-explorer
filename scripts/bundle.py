@@ -14,7 +14,7 @@ index.html from workbench.html with a boot script:
   OPE_BUNDLE    the workbench keeps its state in memory and writes `#name`
                 (only a plain hash survives in an artifact URL)
   OPE_DEFAULTS  the query the page opens with (round, variant, frame, theme,
-                radius from the arguments)
+                and radius only when --radius overrides the per-theme value)
   OPE_VIEWS     named views: <r>, <r>-<variant>, <r>-compare, <r>-matrix,
                 where <r> drops the rounds' shared "<app>-" prefix (r3,
                 baseline, ...). Open one as index.html#r3-a.
@@ -101,7 +101,7 @@ def main() -> None:
     ap.add_argument("--rounds", help="comma-separated rounds to include (default: just ROUND)")
     ap.add_argument("--variant", help="variant to open (default: the round's flow start, else its first)")
     ap.add_argument("--frame", help="frame id, e.g. window-940x900 or window-1200x800")
-    ap.add_argument("--radius", type=int, help="window rounding knob")
+    ap.add_argument("--radius", type=int, help="override Hyprland rounding for every theme (default: each theme's own)")
     ap.add_argument("--theme", help="theme id (default: the machine's current theme)")
     ap.add_argument("--zoom", type=int, help="zoom percent")
     ap.add_argument("--view", help="named view to open instead, e.g. r3-compare (see OPE_VIEWS)")

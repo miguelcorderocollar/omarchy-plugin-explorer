@@ -7,7 +7,7 @@
 // and morph animations are not reproduced (see docs/qml-mapping.md).
 import {
   Color, Style, Border, Util, px, el, item, normalize, flat, surface, cssColor,
-  Text, Item, lineHeight, tooltipNode, emit, baselineShift, FONT_METRICS, typed,
+  Text, Item, lineHeight, tooltipNode, emit, baselineShift, FONT_METRICS, typed, currentTokens,
 } from "./core.js";
 import { color as qcolor, darker } from "./qt.js";
 
@@ -49,20 +49,27 @@ export const fittedContentHeight = (implicitHeight, padding = Style.spacing.popu
 // `color`, clipped to decoration:rounding (Style.cornerRadius), with the
 // active border drawn outside it. The border uses [hyprland] active-border
 // from shell.toml (Border.hyprlandActiveSpec) at `borderSize` (Hyprland's
-// general:border_size, default 2). Pass `decorated: false` for the bare client.
+// general:border_size for the theme, see hyprlandOf in kit/app.js). Hyprland
+// shapes the corners with decoration:rounding_power (2 = circular, higher =
+// squircle); CSS corner-shape: superellipse(log2(power)) draws the same
+// curve. Pass `decorated: false` for the bare client.
 export function FloatingWindow(props = {}, children) {
   const p = normalize(props);
   const r = Style.cornerRadius;
+  const hypr = currentTokens().knobs?.hyprland || {};
+  const power = hypr.roundingPower ?? 2;
   const client = el("div", "qs-window-client", {
     width: px(p.width ?? p.implicitWidth ?? 640), height: px(p.height ?? p.implicitHeight ?? 480),
     background: cssColor(p.color ?? Color.background), borderRadius: px(r),
   }, flat(children ?? p.children));
+  if (r > 0 && power !== 2) client.style.setProperty("--qs-corner-shape", `superellipse(${Math.round(Math.log2(Math.max(1, power)) * 1000) / 1000})`);
   if (p.decorated === false) return item(client, { ...p, width: undefined, height: undefined });
-  const bs = p.borderSize ?? 2;
+  const bs = p.borderSize ?? hypr.borderSize ?? 2;
   const spec = Border.hyprlandActiveSpec(Color.accent, bs);
   const w = { top: bs, right: bs, bottom: bs, left: bs };
   const frame = surface("div", "qs-window-frame", { rest: { fill: "transparent", border: { ...spec, widths: w } }, radius: r > 0 ? r + bs : 0 }, client);
   frame.style.padding = px(bs);
+  if (r > 0 && power !== 2) frame.style.setProperty("--qs-corner-shape", client.style.getPropertyValue("--qs-corner-shape"));
   return item(frame, { ...p, width: undefined, height: undefined });
 }
 export function AppWindow(props, children) { return FloatingWindow(props, children); }

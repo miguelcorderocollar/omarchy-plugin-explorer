@@ -20,7 +20,7 @@
 // toggle, inspect=1) outlines any kit node and shows its QML type, props and
 // geometry; Alt+click copies that description.
 import ROUNDS from "../mockups/index.js";
-import { THEMES, readKnobs, writeKnobs, tokensFor, themed, toolbar, urlState, writeUrlState, reseedUrlState } from "../kit/app.js";
+import { THEMES, hyprlandOf, readKnobs, writeKnobs, tokensFor, themed, toolbar, urlState, writeUrlState, reseedUrlState } from "../kit/app.js";
 import { Live, Style, Color } from "../kit/core.js";
 import { FloatingWindow, KeyboardPanel, PopupCard, Bar, barObject } from "../kit/surfaces.js";
 import { specTree, outline, describe, chain, line } from "../kit/inspect.js";
@@ -318,7 +318,7 @@ function writeSpec(stage, round, prm, frame, knobs) {
     const spec = {
       query: urlState().toString(),
       round: round.id, variant: variant.id, title: variant.title || variant.id,
-      theme: knobs.theme, radius: knobs.radius,
+      theme: knobs.theme, radius: knobs.radius ?? "theme", hyprland: hyprlandOf(knobs.theme),
       frame: { id: frame.id, kind: frame.kind, width: frame.width, height: frame.height, decorated: frame.decorated !== false },
       origin: "x/y are px from the frame's client area (the QML root item), at zoom 1",
       tree, outline: tree ? outline(tree) : "",

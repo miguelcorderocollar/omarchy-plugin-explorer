@@ -19,8 +19,30 @@ a line-by-line port of the QML, so the browser sees exactly the inputs the
 QML singletons see.
 
 Also recorded: the fontconfig `monospace` family (what Style.fontFamily
-resolves to), the live Hyprland rounding / gaps_out (read-only `hyprctl
-getoption`), and the machine-level ~/.config/omarchy/shell.toml override.
+resolves to), the machine-level ~/.config/omarchy/shell.toml override, and
+the Hyprland options the shell mirrors (decoration:rounding ->
+Style.cornerRadius, general:gaps_out -> Style.gapsOut) plus
+decoration:rounding_power and general:border_size for the window frame.
+
+Those Hyprland options are resolved per theme, in the order Hyprland loads
+Omarchy's Lua config (later wins):
+
+  1. $OMARCHY_PATH/default/hypr/looknfeel.lua      Omarchy defaults
+  2. <theme>/hyprland.lua                           the theme's overrides
+     (required by default/hypr/omarchy.lua as omarchy.current.theme.hyprland)
+  3. ~/.config/hypr/hyprland.lua, in file order:    the user's overrides
+     each require("hypr.<name>") (looknfeel.lua, ...) and inline hl.config
+  4. ~/.local/state/omarchy/toggles/hypr/*.lua      toggles (corners-rounded,
+     corners-sharp, window-no-gaps), sorted, loaded by
+     require("default.hypr.toggles") at its place in step 3
+
+Layers 1, 3 and 4 are the same for every theme, so they go into
+machine.hyprland.layers with a {"theme": true} slot where step 2 belongs;
+each theme records its own step-2 values. kit/app.js folds the layers in
+order. A theme's hyprland.conf is only read when the user config is not Lua
+(Hyprland's Lua config never sources it). software-rendering.lua (CPU-only
+sessions) and per-window or per-workspace rules are not modelled. The live
+values (`hyprctl getoption`, read-only) are recorded for comparison only.
 
 Stdlib only. Never writes outside the repository.
 """
@@ -244,7 +266,215 @@ def build_theme(theme_dir: Path, source: str) -> dict | None:
         "shellOrigin": shell_origin,
         "sectionOverrides": overrides,
         "hasHyprlandLua": (theme_dir / "hyprland.lua").is_file(),
+        # Step 2 of the Hyprland layers: only what this theme sets.
+        "hyprland": theme_hyprland(theme_dir),
     }
+
+
+# ---- Hyprland options (rounding, rounding_power, gaps_out, border_size) ------
+
+HYPR_KEYS = {("decoration", "rounding"): "rounding", ("decoration", "rounding_power"): "roundingPower",
+             ("general", "gaps_out"): "gapsOut", ("general", "border_size"): "borderSize"}
+LUA_TOKEN = re.compile(r"""\s*(?:(?P<str>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?P<num>-?\d+(?:\.\d+)?)|(?P<name>[A-Za-z_][A-Za-z0-9_.]*)|(?P<op>[{}()=,;\[\]]))""")
+
+
+def strip_lua_comments(text: str) -> str:
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c:
+                j += 2 if text[j] == "\\" else 1
+            out.append(text[i:j + 1]); i = j + 1
+        elif text.startswith("--[[", i):
+            j = text.find("]]", i + 4); i = n if j < 0 else j + 2
+        elif text.startswith("--", i):
+            j = text.find("\n", i); i = n if j < 0 else j
+        else:
+            out.append(c); i += 1
+    return "".join(out)
+
+
+def lua_tokens(text: str):
+    pos = 0
+    while pos < len(text):
+        m = LUA_TOKEN.match(text, pos)
+        if not m or m.end() == pos:
+            pos += 1  # an operator we don't model (.., +, #, ...): skip it
+            continue
+        pos = m.end()
+        kind = m.lastgroup
+        yield kind, m.group(kind), m.start(kind)
+
+
+def parse_lua_table(toks: list, i: int):
+    """toks[i] is '{'. Returns (dict | list, next index). Opaque values -> None."""
+    out, arr, i = {}, [], i + 1
+    while i < len(toks) and toks[i][1] != "}":
+        kind, val, _ = toks[i]
+        key = None
+        if kind == "name" and i + 1 < len(toks) and toks[i + 1][1] == "=":
+            key, i = val, i + 2
+        elif val == "[":  # [expr] = value
+            j = i
+            while j < len(toks) and toks[j][1] != "]":
+                j += 1
+            key, i = None, j + 2
+        value, i = parse_lua_value(toks, i)
+        if key is None:
+            arr.append(value)
+        else:
+            out[key] = value
+        while i < len(toks) and toks[i][1] in (",", ";"):
+            i += 1
+    return (out if out else arr), i + 1
+
+
+def parse_lua_value(toks: list, i: int):
+    kind, val, _ = toks[i]
+    if val == "{":
+        return parse_lua_table(toks, i)
+    depth, start = 0, i
+    while i < len(toks):  # opaque expression: skip to the next , ; or }
+        v = toks[i][1]
+        if v in ("{", "(", "["):
+            depth += 1
+        elif v in ("}", ")", "]"):
+            if depth == 0:
+                break
+            depth -= 1
+        elif v in (",", ";") and depth == 0:
+            break
+        i += 1
+    if i - start == 1:
+        if kind == "num":
+            return float(val), i
+        if kind == "str":
+            return val[1:-1], i
+        if val in ("true", "false"):
+            return val == "true", i
+    return None, i
+
+
+def number_of(value) -> float | int | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        n = float(value)
+    else:
+        nums = re.findall(r"-?\d+(?:\.\d+)?", str(value))  # gaps_out "5,10,5,10" / css: first side
+        if not nums:
+            return None
+        n = float(nums[0])
+    return int(n) if n.is_integer() else n
+
+
+def hypr_values(config: dict) -> dict:
+    out = {}
+    for (section, key), name in HYPR_KEYS.items():
+        n = number_of((config.get(section) or {}).get(key)) if isinstance(config.get(section), dict) else None
+        if n is not None:
+            out[name] = n
+    return out
+
+
+def lua_events(path: Path) -> list:
+    """hl.config(...) values and require("...") calls of a Lua file, in order."""
+    if not path.is_file():
+        return []
+    toks = list(lua_tokens(strip_lua_comments(path.read_text(errors="replace"))))
+    events, i = [], 0
+    while i < len(toks):
+        kind, val, _ = toks[i]
+        if kind == "name" and val in ("hl.config", "require") and i + 1 < len(toks):
+            j = i + 1
+            if toks[j][1] == "(":
+                j += 1
+            if val == "require" and j < len(toks) and toks[j][0] == "str":
+                events.append(("require", toks[j][1][1:-1]))
+                i = j + 1
+                continue
+            if val == "hl.config" and j < len(toks) and toks[j][1] == "{":
+                table, i = parse_lua_table(toks, j)
+                if isinstance(table, dict) and (values := hypr_values(table)):
+                    events.append(("config", values))
+                continue
+        i += 1
+    return events
+
+
+def lua_file_values(path: Path) -> dict:
+    merged = {}
+    for kind, data in lua_events(path):
+        if kind == "config":
+            merged.update(data)
+    return merged
+
+
+def conf_file_values(path: Path) -> dict:
+    """Legacy hyprland.conf: `decoration { rounding = 6 }` or `decoration:rounding = 6`."""
+    if not path.is_file():
+        return {}
+    stack, out = [], {}
+    for raw in path.read_text(errors="replace").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        if line.endswith("{"):
+            stack.append(line[:-1].strip())
+            continue
+        if line == "}":
+            stack and stack.pop()
+            continue
+        if "=" in line:
+            key, value = (x.strip() for x in line.split("=", 1))
+            parts = (stack + key.split(":"))[-2:] if stack or ":" in key else []
+            if len(parts) == 2 and (name := HYPR_KEYS.get((parts[0], parts[1]))):
+                n = number_of(value)
+                if n is not None:
+                    out[name] = n
+    return out
+
+
+def hypr_config_format() -> str:
+    return "lua" if (HOME / ".config/hypr/hyprland.lua").is_file() else "conf"
+
+
+def theme_hyprland(theme_dir: Path) -> dict:
+    lua, conf = theme_dir / "hyprland.lua", theme_dir / "hyprland.conf"
+    if hypr_config_format() == "lua":
+        values = lua_file_values(lua)
+        note = {"ignored": "hyprland.conf (the Lua config never sources it)"} if conf.is_file() and conf_file_values(conf) else {}
+        return {**values, **({"file": "hyprland.lua"} if lua.is_file() else {}), **note}
+    return {**conf_file_values(conf), **({"file": "hyprland.conf"} if conf.is_file() else {})}
+
+
+def machine_hyprland_layers() -> list:
+    """Ordered layers around the theme slot (see the module docstring)."""
+    layers = [{"name": "Omarchy defaults (default/hypr/looknfeel.lua)", "values": lua_file_values(OMARCHY_PATH / "default/hypr/looknfeel.lua")},
+              {"theme": True}]
+    hypr = HOME / ".config/hypr"
+    if hypr_config_format() != "lua":
+        layers.append({"name": "~/.config/hypr (hyprland.conf: not modelled)", "values": {}})
+        return layers
+    toggles_dir = HOME / ".local/state/omarchy/toggles/hypr"
+    for kind, data in lua_events(hypr / "hyprland.lua"):
+        if kind == "config":
+            layers.append({"name": "~/.config/hypr/hyprland.lua", "values": data})
+        elif data.startswith("hypr."):
+            path = hypr / (data[len("hypr."):].replace(".", "/") + ".lua")
+            values = lua_file_values(path)
+            if values:
+                layers.append({"name": f"~/.config/hypr/{path.name}", "values": values})
+        elif data == "default.hypr.toggles" and toggles_dir.is_dir():
+            for f in sorted(toggles_dir.glob("*.lua")):
+                if f.is_symlink() or f.stem in ("touchpad-disabled", "touchscreen-disabled"):
+                    continue
+                values = lua_file_values(f)
+                if values:
+                    layers.append({"name": f"toggle {f.stem}", "values": values})
+    return layers
 
 
 def live_hyprland() -> dict:
@@ -298,11 +528,25 @@ def main() -> None:
 
     font = (run(["fc-match", "-f", "%{family[0]}", "monospace"]) or "").strip() or "monospace"
     machine = {"fontFamily": font}
-    if not args.no_machine:
+    if args.no_machine:
+        machine["hyprland"] = {"layers": [{"name": "Omarchy defaults (default/hypr/looknfeel.lua)",
+                                           "values": lua_file_values(OMARCHY_PATH / "default/hypr/looknfeel.lua")}, {"theme": True}]}
+    else:
         user_shell = HOME / ".config/omarchy/shell.toml"
+        layers = machine_hyprland_layers()
+        live = live_hyprland()
+        current = current_theme_name()
+        theme = next((t for t in themes if t["id"] == current), None)
+        if theme and live.get("rounding") is not None:
+            resolved = {}
+            for layer in layers:
+                resolved.update(theme["hyprland"] if layer.get("theme") else layer["values"])
+            if resolved.get("rounding", 0) != live["rounding"]:
+                print(f"gen-tokens: note: {current} resolves to rounding {resolved.get('rounding', 0):g}, "
+                      f"live Hyprland has {live['rounding']} (a hyprctl keyword or a config not modelled)", file=sys.stderr)
         machine.update({
-            "hyprland": live_hyprland(),
-            "currentTheme": current_theme_name(),
+            "hyprland": {"configFormat": hypr_config_format(), "layers": layers, "live": live},
+            "currentTheme": current,
             "userShellToml": user_shell.read_text() if user_shell.is_file() else "",
         })
 

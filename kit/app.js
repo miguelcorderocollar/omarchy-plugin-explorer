@@ -52,18 +52,40 @@ export function writeUrlState(q) {
   } catch { /* sandboxed iframe: keep the state in memory only */ }
 }
 
-// Knobs a page can set. `radius` simulates Hyprland decoration:rounding,
-// `base` the shell font base-size (blank = theme/user shell.toml), `gaps`
-// Hyprland gaps_out.
+// ---------------------------------------------------------------- Hyprland
+// The Hyprland options the shell mirrors (decoration:rounding ->
+// Style.cornerRadius, general:gaps_out -> Style.gapsOut) and the ones the
+// window frame needs (rounding_power, border_size), as Hyprland would have
+// them with `themeId` active: scripts/gen-tokens.py records Omarchy's load
+// order as machine.hyprland.layers (defaults, the theme's slot, the user's
+// ~/.config/hypr files, toggles); later layers win. `from` names the layer
+// each value came from.
+const HYPRLAND_BUILTIN = { rounding: 0, roundingPower: 2, gapsOut: 20, borderSize: 1 };
+const FALLBACK_LAYERS = [{ name: "Omarchy defaults", values: { rounding: 0, gapsOut: 10, borderSize: 2 } }, { theme: true }];
+export function hyprlandOf(themeId, layers = THEMES.machine?.hyprland?.layers || FALLBACK_LAYERS) {
+  const theme = themeById(themeId);
+  const out = { ...HYPRLAND_BUILTIN, from: {} };
+  for (const layer of layers) {
+    const values = layer.theme ? theme?.hyprland || {} : layer.values || {};
+    const name = layer.theme ? `${themeId} ${values.file || "theme"}` : layer.name;
+    for (const k of Object.keys(HYPRLAND_BUILTIN)) if (typeof values[k] === "number") { out[k] = values[k]; out.from[k] = name; }
+  }
+  return out;
+}
+
+// Knobs a page can set. `radius` overrides Hyprland decoration:rounding and
+// `gaps` general:gaps_out; left out (or "theme") they resolve per theme via
+// hyprlandOf, so a matrix shows each theme's own corners. `base` is the
+// shell font base-size (blank = theme/user shell.toml).
 export function readKnobs(search = urlState()) {
   const q = new URLSearchParams(search);
   const m = THEMES.machine || {};
-  const num = (k, d) => (q.has(k) && q.get(k) !== "" ? Number(q.get(k)) : d);
+  const num = (k, d) => (q.has(k) && q.get(k) !== "" && q.get(k) !== "theme" && isFinite(Number(q.get(k))) ? Number(q.get(k)) : d);
   return {
     theme: q.get("theme") || m.currentTheme || THEMES.themes[0].id,
-    radius: num("radius", m.hyprland?.rounding ?? 0),
+    radius: num("radius", null),
     base: q.has("base") ? q.get("base") : "",
-    gaps: num("gaps", m.hyprland?.gapsOut ?? 10),
+    gaps: num("gaps", null),
     // `user=0` ignores ~/.config/omarchy/shell.toml (the QML fidelity
     // harness renders without it).
     user: q.get("user") !== "0",
@@ -79,9 +101,9 @@ export function writeKnobs(knobs, extra = {}) {
   const q = urlState();
   const set = (k, v, d) => (v === d || v === "" || v === undefined ? q.delete(k) : q.set(k, String(v)));
   set("theme", knobs.theme, null);
-  set("radius", knobs.radius, null);
+  set("radius", knobs.radius ?? "", "");
   set("base", knobs.base, "");
-  set("gaps", knobs.gaps, null);
+  set("gaps", knobs.gaps ?? "", "");
   set("user", knobs.user ? "" : "0", "");
   set("motion", knobs.motion ? "" : "0", "");
   for (const [k, v] of Object.entries(extra)) set(k, v, "");
@@ -90,9 +112,12 @@ export function writeKnobs(knobs, extra = {}) {
 
 export function tokensFor(knobs, themeId = knobs.theme) {
   const theme = themeById(themeId) || THEMES.themes[0];
+  const hypr = hyprlandOf(theme.id);
   return createTokens(theme, {
-    cornerRadius: knobs.radius,
-    gapsOut: knobs.gaps,
+    cornerRadius: knobs.radius ?? hypr.rounding,
+    gapsOut: knobs.gaps ?? hypr.gapsOut,
+    // Explorer-only: Hyprland draws the window frame, not QML (FloatingWindow).
+    hyprland: { ...hypr, rounding: knobs.radius ?? hypr.rounding, gapsOut: knobs.gaps ?? hypr.gapsOut },
     baseSize: knobs.base === "" ? undefined : Number(knobs.base),
     userShellToml: knobs.user ? THEMES.machine?.userShellToml || "" : "",
     fontFamily: THEMES.machine?.fontFamily,
@@ -144,10 +169,13 @@ export function toolbar(knobs, onChange, extra = []) {
   select.onchange = () => onChange({ ...knobs, theme: select.value });
 
   const radius = document.createElement("select");
+  const own = hyprlandOf(knobs.theme);
+  radius.appendChild(new Option(`theme (${own.rounding}px)`, ""));
+  radius.title = `Per theme: decoration:rounding from ${own.from.rounding || "Hyprland's default"}` + (own.roundingPower !== 2 ? `, rounding_power ${own.roundingPower}` : "");
   for (const r of [0, 2, 4, 6, 8, 10, 12, 16]) radius.appendChild(new Option(`${r}px`, String(r)));
-  if (![...radius.options].some((o) => o.value === String(knobs.radius))) radius.appendChild(new Option(`${knobs.radius}px`, String(knobs.radius)));
-  radius.value = String(knobs.radius);
-  radius.onchange = () => onChange({ ...knobs, radius: Number(radius.value) });
+  if (knobs.radius !== null && ![...radius.options].some((o) => o.value === String(knobs.radius))) radius.appendChild(new Option(`${knobs.radius}px`, String(knobs.radius)));
+  radius.value = knobs.radius === null ? "" : String(knobs.radius);
+  radius.onchange = () => onChange({ ...knobs, radius: radius.value === "" ? null : Number(radius.value) });
 
   const base = document.createElement("select");
   base.appendChild(new Option("theme / shell.toml", ""));
