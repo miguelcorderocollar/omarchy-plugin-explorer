@@ -6,6 +6,8 @@ description: Translate a chosen mockup variant (mockups/<round>/round.js) into Q
 # Port a variant to QML
 
 1. Read the variant's `render` and its `notes`. Keep `docs/qml-mapping.md` open: it maps every kit call to its QML type, props and imports.
+   - `scripts/spec.py 'round=<id>&variant=<v>' --outline` prints the rendered tree: one QML type per line with its key props (font role, colour token, Layout, anchors) and its x/y/w/h in the window. Use it as the skeleton of the QML file and as the target sizes.
+   - In the workbench, Alt+hover a node for the same information.
 2. Translate top-down, one call to one QML element:
    - `RowLayout({ spacing, children })` becomes `RowLayout { spacing: …; … }`.
    - `Layout: { fillWidth: true }` becomes `Layout.fillWidth: true`.
@@ -24,5 +26,5 @@ description: Translate a chosen mockup variant (mockups/<round>/round.js) into Q
 6. Verify the real thing:
    - Plugins: `omarchy agent look plugin <dir>`.
    - Apps: the app's offscreen test or its own screenshot tooling.
-   - Compare against `workbench.html?round=<id>&variant=<v>&decor=0` at the same theme and frame.
+   - Compare with `scripts/compare.py --mock 'round=<id>&variant=<v>&theme=<t>' --qml shot.png` (a client-area screenshot of the QML window; `--crop x,y,w,h` to trim it). It renders the mock at the shot's size and writes side.png, onion.png, diff.png and a score to `.cache/compare/`. Read side.png and onion.png; ghosts in the onion are misplaced edges.
    - Never restart or reload the live shell to test.

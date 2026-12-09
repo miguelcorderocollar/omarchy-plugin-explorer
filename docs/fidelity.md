@@ -11,6 +11,7 @@ QML | HTML | diff images plus `report.json`.
 scripts/fidelity.py                                   # default matrix -> .cache/fidelity/results
 scripts/fidelity.py --theme nord --radius 8 --base 13
 scripts/fidelity.py --omatinta                        # baseline mockup vs omatinta/preview.png
+scripts/compare.py --mock '<workbench query>' --qml shot.png   # any mock vs any QML screenshot (same numbers)
 scripts/fidelity.py --out docs/fidelity               # refresh the committed results
 ```
 

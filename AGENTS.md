@@ -36,6 +36,12 @@ Kit rules:
 Skills (`.claude/skills/`, mirrored at `.agents/skills/`): mockup-round,
 fidelity-check, port-to-qml, sync-kit.
 
+Tools for rounds: the workbench inspector (Alt+hover) and
+`scripts/spec.py '<query>' --outline` name every node by its QML type;
+`scripts/compare.py --mock '<query>' --qml shot.png` scores a QML screenshot
+against a mock; `scripts/bundle.py <round> .cache/bundle` writes a static
+copy to share. Wrap new compositions with `typed()` so they keep a name.
+
 Rules:
 - Never kill processes by broad name (see ~/AGENTS.md); stop only PIDs you
   started.

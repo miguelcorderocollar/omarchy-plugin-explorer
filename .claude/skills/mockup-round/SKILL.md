@@ -24,7 +24,9 @@ description: Start or extend a mockup round in this repo, i.e. one design questi
    - Run `scripts/serve` and open `http://127.0.0.1:8765/workbench.html?round=<id>&view=compare`.
    - Use `&view=matrix&variant=a` for themes.
    - Check the narrow windows: `&frame=window-760x850` and `&frame=window-580x520`, with `&zoom=50` to fit several.
-7. Capture for review with `scripts/shot.py 'workbench.html?round=<id>&view=compare&capture=1&labels=notes' .cache/<id>.png --size 2400x1200`.
+7. If the variants are steps of one story, add `flow: ["c", "a", "b"]` to the round; the workbench then walks them with ◀ / ▶ and ←/→.
+8. Capture for review with `scripts/shot.py 'workbench.html?round=<id>&view=compare&capture=1&labels=notes' .cache/<id>.png --size 2400x1200`.
    - The capture is cropped and labelled. Read the PNG.
    - Check a dark, a light (catppuccin-latte) and a rounded theme.
    - Commit the round with its assets. The format is in `mockups/README.md`.
+9. To share it as a page: `scripts/bundle.py <id> .cache/bundle-<id>` writes a self-contained folder; named views open as `index.html#<short>-<variant>` (`#r3-a`, `#r3-compare`).

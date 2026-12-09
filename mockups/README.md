@@ -27,6 +27,7 @@ export default {
   description: "What the round asks; shown above the frames.",
   frame: "window-940x900",            // preset id from workbench/frames.js
   frames: [],                         // optional extra presets
+  flow: ["c", "a", "b"],              // optional: story order for ◀ / ▶ and ←/→
   state: { … },                       // initial state shared by variants
   variants: [
     { id: "a", title: "A · …", notes: "What differs, what to look at.",
@@ -85,6 +86,24 @@ URLs: `workbench.html?round=<id>&view=compare&variants=a,b` and
 `&view=matrix&variant=a&themes=tokyo-night,catppuccin-latte,rose-pine`.
 Add `&frame=window-760x850` or `&frame=window-580x520` (Omatinta's default
 and minimum windows) and `&zoom=50` to see several frames at once.
+
+Flow: a round that tells a story (first run → running → failure → retry)
+lists its variant ids in `flow`. The single view opens on the first step and
+shows "Step n/N" with ◀ / ▶; ←/→ step too (not while typing in a field).
+
+Inspect: hold Alt over the frame (or tick *Inspect*) to see what any node is
+in QML: type, the types a composition is built from, key props, geometry.
+Feedback can name nodes the way the port will ("the Caption under the
+ImageTile"). Your own components show up by name once wrapped with
+`typed("Name", fn)` from `kit/core.js`, as `mockups/_shared/omatinta.js`
+does.
+
+Sharing a round: `scripts/bundle.py <round> .cache/bundle [--rounds a,b]`
+writes a static folder (index.html + kit + rounds + font) that works as an
+artifact or from any static host; `index.html#r3-a` / `#r3-compare` open
+named views. `scripts/spec.py 'round=<id>&variant=a' --outline` prints the
+tree as text, and `scripts/compare.py --mock 'round=<id>&variant=a' --qml
+shot.png` scores a QML screenshot against the mock.
 
 Captures for people: `scripts/shot.py 'workbench.html?round=<id>&view=compare&capture=1' out.png --size 2000x1000`.
 `capture=1` draws a neutral backdrop, and shot.py crops the image to the
