@@ -10,7 +10,8 @@ Ground truth (read the code, do not guess):
 - /usr/share/omarchy/shell/plugins/dev-gallery/GalleryPanel.qml — official component showcase
 - /usr/share/omarchy/themes/*/ and ~/.config/omarchy/themes/*/ — colors.toml, shell.toml
 - /usr/share/omarchy/default/agents/skills/omarchy-make-plugin — Omarchy's own plugin skill
-- ~/dev/linux/omarchy-dev — Omarchy source checkout (fork)
+- https://github.com/omacom/omarchy — Omarchy's source (a clone's git log explains changes)
+- https://github.com/miguelcorderocollar/omatinta — the app the example rounds redesign
 - upstream/omarchy-shell/ — the snapshot the kit currently mirrors (`scripts/sync-check.py`)
 
 Kit rules:
@@ -31,9 +32,12 @@ Kit rules:
   stay under about 2%. If the numbers change, update `docs/fidelity.md`.
 - Rounding and gaps resolve per theme (`hyprlandOf` in kit/app.js, from the
   layers gen-tokens.py records). Pass `radius=` only to test an override.
-- Regenerate `kit/generated/themes.js` with `scripts/gen-tokens.py`, and the
-  theme thumbnails (`assets/themes/`, `kit/generated/theme-assets.js`) with
-  `scripts/gen-theme-assets.py`. Never edit them by hand.
+- The committed theme data is a snapshot of Omarchy's system themes:
+  `scripts/gen-tokens.py --portable` and `scripts/gen-theme-assets.py
+  --portable`. Without `--portable` they write this machine's themes and
+  settings to the gitignored `kit/generated/local/` and `assets/local/`
+  (preferred by the explorer); never commit those. Never edit generated
+  files by hand.
 
 Skills (`.claude/skills/`, mirrored at `.agents/skills/`): mockup-round,
 fidelity-check, port-to-qml, sync-kit.
@@ -45,9 +49,9 @@ against a mock; `scripts/bundle.py <round> .cache/bundle` writes a static
 copy to share. Wrap new compositions with `typed()` so they keep a name.
 
 Rules:
-- Never kill processes by broad name (see ~/AGENTS.md); stop only PIDs you
-  started.
+- Never kill processes by broad name (`pkill -x sh` can end the desktop
+  session); stop only PIDs you started.
 - Never restart, replace or reload the live Omarchy shell.
 - Never change the user's theme or Hyprland config.
-- Don't write to /usr/share/omarchy or ~/dev/linux/omatinta.
+- Don't write to /usr/share/omarchy or to an Omatinta checkout.
 - Scratch output goes in `.cache/` (gitignored).

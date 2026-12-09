@@ -1,4 +1,4 @@
-// Omatinta's own components (~/dev/linux/omatinta/qml/views/*.qml), rebuilt
+// Omatinta's own components (qml/views/*.qml in https://github.com/miguelcorderocollar/omatinta), rebuilt
 // once for every Omatinta round. Each mirrors the named QML file, so a port
 // keeps using that file; new pieces invented in a round belong in the round
 // until they are picked, then move here with a note in docs/qml-mapping.md.

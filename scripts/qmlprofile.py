@@ -27,8 +27,11 @@ HARNESS = REPO / "fidelity/qml"
 
 
 def load_themes() -> dict:
-    """Read kit/generated/themes.js (a JSON object behind `export default`)."""
-    text = (REPO / "kit/generated/themes.js").read_text()
+    """Read the theme data the explorer uses (a JSON object behind `export default`):
+    kit/generated/local/themes.js when this machine generated one, else the
+    committed kit/generated/themes.js."""
+    local = REPO / "kit/generated/local/themes.js"
+    text = (local if local.is_file() else REPO / "kit/generated/themes.js").read_text()
     start = text.index("export default ") + len("export default ")
     return json.loads(text[start:].rstrip().rstrip(";"))
 

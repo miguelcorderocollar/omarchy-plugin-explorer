@@ -44,6 +44,15 @@ order. A theme's hyprland.conf is only read when the user config is not Lua
 sessions) and per-window or per-workspace rules are not modelled. The live
 values (`hyprctl getoption`, read-only) are recorded for comparison only.
 
+Two outputs:
+
+  scripts/gen-tokens.py             this machine: system + user themes and the
+                                    machine data -> kit/generated/local/themes.js
+                                    (gitignored; the explorer prefers it)
+  scripts/gen-tokens.py --portable  Omarchy's system themes only, Omarchy's own
+                                    template and defaults, no machine data ->
+                                    kit/generated/themes.js (committed snapshot)
+
 Stdlib only. Never writes outside the repository.
 """
 
@@ -232,9 +241,12 @@ def apply_section_override(shell_text: str, section: str, override_text: str) ->
     return "\n".join(out) + "\n"
 
 
+PORTABLE = False  # --portable: ignore everything under ~ (user themes, templates, machine)
+
+
 def shell_template() -> Path:
     user = USER_TEMPLATES / "shell.toml.tpl"
-    return user if user.is_file() else OMARCHY_PATH / "default/themed/shell.toml.tpl"
+    return user if user.is_file() and not PORTABLE else OMARCHY_PATH / "default/themed/shell.toml.tpl"
 
 
 def build_theme(theme_dir: Path, source: str) -> dict | None:
@@ -505,14 +517,22 @@ def current_theme_name() -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--out", type=Path, default=REPO / "kit/generated/themes.js")
+    parser.add_argument("--portable", action="store_true",
+                        help="the committed snapshot: system themes only, no user templates or machine data -> kit/generated/themes.js")
+    parser.add_argument("--out", type=Path, help="output file (default kit/generated/local/themes.js, or kit/generated/themes.js with --portable)")
     parser.add_argument("--no-machine", action="store_true",
                         help="do not record live hyprctl values, current theme or ~/.config/omarchy/shell.toml")
     args = parser.parse_args()
+    global PORTABLE
+    PORTABLE = args.portable
+    if args.portable:
+        args.no_machine = True
+    args.out = args.out or REPO / ("kit/generated/themes.js" if args.portable else "kit/generated/local/themes.js")
 
     themes = []
     seen = set()
-    for source, root in (("user", USER_THEMES), ("system", OMARCHY_PATH / "themes")):
+    roots = [("system", OMARCHY_PATH / "themes")] if args.portable else [("user", USER_THEMES), ("system", OMARCHY_PATH / "themes")]
+    for source, root in roots:
         if not root.is_dir():
             continue
         for theme_dir in sorted(p for p in root.iterdir() if p.is_dir()):
@@ -527,7 +547,11 @@ def main() -> None:
     themes.sort(key=lambda t: t["id"])
 
     font = (run(["fc-match", "-f", "%{family[0]}", "monospace"]) or "").strip() or "monospace"
+    if args.portable:
+        font = "JetBrainsMono Nerd Font"  # Omarchy's default monospace
     machine = {"fontFamily": font}
+    if args.portable:
+        machine["defaultTheme"] = "tokyo-night"
     if args.no_machine:
         machine["hyprland"] = {"layers": [{"name": "Omarchy defaults (default/hypr/looknfeel.lua)",
                                            "values": lua_file_values(OMARCHY_PATH / "default/hypr/looknfeel.lua")}, {"theme": True}]}

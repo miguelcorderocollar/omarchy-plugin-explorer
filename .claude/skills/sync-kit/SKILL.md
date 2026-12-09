@@ -14,10 +14,10 @@ description: Bring the HTML kit up to date after Omarchy changes its shell Ui co
    - Ui/<Name>.qml → `kit/controls.js` / `kit/surfaces.js` + `kit/kit.css`
    - dev-gallery/GalleryPanel.qml → `gallery/gallery.js`
    - A new Ui component gets the same name and props, plus a row in `docs/qml-mapping.md`.
-3. If themes or a shell.toml changed, run `scripts/gen-tokens.py`. It rewrites `kit/generated/themes.js` from every installed and user theme.
-   If theme previews or backgrounds changed, also run `scripts/gen-theme-assets.py`, which regenerates `assets/themes/` and `kit/generated/theme-assets.js`.
+3. If themes or a shell.toml changed, run `scripts/gen-tokens.py --portable` and `scripts/gen-theme-assets.py --portable`. They rewrite the committed snapshot (`kit/generated/themes.js`, `theme-assets.js`, `assets/themes/`) from Omarchy's system themes only.
+   Without `--portable` they write this machine's data (user themes, ~/.config/hypr, shell.toml) to the gitignored `kit/generated/local/` and `assets/local/`, which the explorer prefers locally. Never commit those.
 4. Run the fidelity-check skill (`scripts/fidelity.py`) and fix regressions until the sizes match again.
 5. Run `scripts/sync-check.py --update` to refresh the snapshot. Commit it together with the kit changes, and name the Omarchy version in the message.
 6. Upstream sources (read only):
    - `/usr/share/omarchy/shell/`
-   - the fork at `~/dev/linux/omarchy-dev`, whose git log explains why something changed.
+   - Omarchy's source, https://github.com/omacom/omarchy; a local clone's git log explains why something changed.

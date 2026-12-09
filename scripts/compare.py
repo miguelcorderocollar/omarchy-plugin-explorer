@@ -2,7 +2,7 @@
 """Compare a workbench mockup with a screenshot of the real QML.
 
   scripts/compare.py --mock 'round=omatinta-baseline&variant=current&theme=ethereal&radius=0&user=0&motion=0' \\
-                     --qml ~/dev/linux/omatinta/preview.png
+                     --qml ../omatinta/preview.png
   scripts/compare.py --mock 'round=omatinta-r3&variant=a&theme=tokyo-night' --qml shot.png --out .cache/compare/r3-a
   scripts/compare.py --mock '...' --qml shot.png --crop 0,0,940,900
 

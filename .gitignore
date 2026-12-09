@@ -2,3 +2,6 @@
 node_modules/
 __pycache__/
 *.pyc
+# This machine's theme data (scripts/gen-tokens.py, gen-theme-assets.py without --portable)
+kit/generated/local/
+assets/local/

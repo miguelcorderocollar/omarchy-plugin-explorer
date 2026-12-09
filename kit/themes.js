@@ -9,10 +9,10 @@
 //                           …every named key (blue, red, color0…) } as "#rrggbb"
 //   wallpaperOf(id, i)    URL of the i-th wallpaper thumbnail (wraps around), or null
 //
-// Images come from scripts/gen-theme-assets.py (assets/themes/<id>/, 320 px
-// wide, wallpapers cropped 16:9); colors from kit/generated/themes.js.
-import THEME_DATA from "./generated/themes.js";
-import ASSETS from "./generated/theme-assets.js";
+// Images come from scripts/gen-theme-assets.py (assets/themes/<id>/, or
+// assets/local/themes/<id>/ for this machine; 320 px wide, wallpapers cropped
+// 16:9); colors from kit/generated/(local/)themes.js via kit/data.js.
+import { THEMES as THEME_DATA, THEME_ASSETS as ASSETS } from "./data.js";
 import { loadColors } from "./tokens.js";
 
 const ROOT = new URL("../", import.meta.url);

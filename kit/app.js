@@ -1,7 +1,7 @@
 // Page shell shared by gallery.html and workbench.html: theme + knob state
 // (URL-backed), token creation, and the explorer toolbar. The toolbar is
 // explorer chrome, not kit; it uses plain HTML so it never looks like a mockup.
-import THEMES from "./generated/themes.js";
+import { THEMES } from "./data.js";
 import { createTokens } from "./tokens.js";
 import { renderWith } from "./core.js";
 
@@ -82,7 +82,7 @@ export function readKnobs(search = urlState()) {
   const m = THEMES.machine || {};
   const num = (k, d) => (q.has(k) && q.get(k) !== "" && q.get(k) !== "theme" && isFinite(Number(q.get(k))) ? Number(q.get(k)) : d);
   return {
-    theme: q.get("theme") || m.currentTheme || THEMES.themes[0].id,
+    theme: q.get("theme") || m.currentTheme || m.defaultTheme || THEMES.themes[0].id,
     radius: num("radius", null),
     base: q.has("base") ? q.get("base") : "",
     gaps: num("gaps", null),

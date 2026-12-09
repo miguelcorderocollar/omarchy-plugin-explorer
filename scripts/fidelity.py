@@ -153,11 +153,18 @@ def compare(qml: Path, html: Path, out: Path) -> dict:
     }
 
 
-def omatinta_check(out_dir: Path) -> None:
-    """Workbench baseline round vs ~/dev/linux/omatinta/preview.png (QML render)."""
-    preview = Path.home() / "dev/linux/omatinta/preview.png"
+def omatinta_preview() -> Path:
+    """Omatinta's own QML render: $OMATINTA_DIR/preview.png, else a sibling
+    checkout (../omatinta next to this repo)."""
+    root = Path(os.environ["OMATINTA_DIR"]) if os.environ.get("OMATINTA_DIR") else REPO.parent / "omatinta"
+    return root / "preview.png"
+
+
+def omatinta_check(out_dir: Path, preview: Path) -> None:
+    """Workbench baseline round vs Omatinta's preview.png (QML render)."""
     if not preview.exists():
-        sys.exit(f"fidelity: {preview} not found")
+        sys.exit(f"fidelity: {preview} not found; clone https://github.com/miguelcorderocollar/omatinta "
+                 "next to this repo, set OMATINTA_DIR, or pass --omatinta-preview")
     html = out_dir / "omatinta-baseline.html.png"
     page = "workbench.html?round=omatinta-baseline&variant=current&theme=ethereal&radius=0&user=0&motion=0&capture=key&decor=0"
     profile = CACHE / "chromium-profile"
@@ -184,11 +191,12 @@ def main() -> None:
     ap.add_argument("--radius", type=int, default=None, help="Hyprland rounding for --theme cases (default 0)")
     ap.add_argument("--base", type=int, default=None, help="font base-size for --theme cases")
     ap.add_argument("--out", type=Path, default=CACHE / "results")
-    ap.add_argument("--omatinta", action="store_true", help="only compare the Omatinta baseline mockup with omatinta/preview.png")
+    ap.add_argument("--omatinta", action="store_true", help="only compare the Omatinta baseline mockup with Omatinta's preview.png")
+    ap.add_argument("--omatinta-preview", type=Path, help="Omatinta's preview.png (default $OMATINTA_DIR/preview.png or ../omatinta/preview.png)")
     args = ap.parse_args()
     if args.omatinta:
         args.out.mkdir(parents=True, exist_ok=True)
-        omatinta_check(args.out)
+        omatinta_check(args.out, args.omatinta_preview or omatinta_preview())
         return
 
     themes = {t["id"]: t for t in qmlprofile.load_themes()["themes"]}

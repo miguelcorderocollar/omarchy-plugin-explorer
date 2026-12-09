@@ -288,7 +288,7 @@ Thumbnails (320 px wide, wallpapers cropped 16:9) come from
 An app's own wrappers, rebuilt once and shared by its rounds. Each export
 names the app file it mirrors; port by using that file.
 
-| `mockups/_shared/omatinta.js` | Omatinta (`~/dev/linux/omatinta/qml/views/`) |
+| `mockups/_shared/omatinta.js` | [Omatinta](https://github.com/miguelcorderocollar/omatinta) (`qml/views/`) |
 | --- | --- |
 | `ActionButton`, `IconAction`, `controlSize()` | `ActionButton.qml`, `IconAction.qml` |
 | `PromptInput(ctx, lines)` | `PromptInput.qml` (= the `TextArea` recipe) |

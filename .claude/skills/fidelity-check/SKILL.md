@@ -9,7 +9,8 @@ description: Compare the HTML kit against real QML. The check renders Omarchy's 
    Then run `scripts/fidelity.py`.
    - Default: tokyo-night r0, catppuccin-latte r8, hackerman r0, rose-pine r12 at base 13.
    - One case: `--theme X --radius N --base N`.
-   - `--omatinta` instead checks the Omatinta baseline round against `~/dev/linux/omatinta/preview.png`.
+   - `--omatinta` instead checks the Omatinta baseline round against Omatinta's `preview.png` (a sibling `../omatinta` checkout, `$OMATINTA_DIR`, or `--omatinta-preview PATH`).
+   - Any other mock vs QML screenshot: `scripts/compare.py --mock '<query>' --qml shot.png`.
    - Output goes to `.cache/fidelity/results/`. With `--out docs/fidelity`, the results are kept in the repo.
 2. Read each `<case>.compare.png` (QML | HTML | diff) and `report.json` (sizes, % of pixels differing by more than 24 and more than 64).
    - Sizes must match exactly.
@@ -22,6 +23,6 @@ description: Compare the HTML kit against real QML. The check renders Omarchy's 
 4. Safety:
    - The script never touches the live shell. It uses a copied profile with a fake HOME and a stub hyprctl.
    - It stops only the PIDs it started.
-   - Never kill processes by name (see ~/AGENTS.md).
+   - Never kill processes by name (`pkill -x sh` can end the desktop session).
 5. If a number moves, update the results table in `docs/fidelity.md`.
    Not covered automatically: hover, focus and open-popup states, and animation. Check those by hand in `gallery.html`.

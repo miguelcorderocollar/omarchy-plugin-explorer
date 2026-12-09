@@ -19,6 +19,10 @@ index.html from workbench.html with a boot script:
                 where <r> drops the rounds' shared "<app>-" prefix (r3,
                 baseline, ...). Open one as index.html#r3-a.
 
+Theme data: this machine's (kit/generated/local/, assets/local/) when
+scripts/gen-tokens.py has written it, so the bundle shows your own themes;
+--portable ships only the committed snapshot of Omarchy's system themes.
+
 The shell font (JetBrainsMono Nerd Font, found with fc-match) is embedded as
 WOFF2 (TTF if fontTools is missing) so text measures the same on machines
 without it; --no-font skips that. Writes manifest.json (files, bytes, total)
@@ -40,6 +44,7 @@ REPO = Path(__file__).resolve().parent.parent
 GENERATOR = "omarchy-plugin-explorer/scripts/bundle.py"
 COPY = ["kit", "workbench", "explorer.css", "assets/themes", "mockups/_shared"]
 SKIP = {"__pycache__", ".DS_Store"}
+PORTABLE_SKIP = SKIP | {"local"}  # kit/generated/local/
 
 
 def round_info(rid: str) -> dict:
@@ -58,16 +63,21 @@ def short_names(ids: list[str]) -> dict[str, str]:
     return {i: i for i in ids}
 
 
-def copy_tree(src: Path, dst: Path) -> None:
+def copy_tree(src: Path, dst: Path, skip: set = SKIP) -> None:
     if src.is_file():
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
         return
-    shutil.copytree(src, dst, ignore=lambda d, names: [n for n in names if n in SKIP], dirs_exist_ok=True)
+    shutil.copytree(src, dst, ignore=lambda d, names: [n for n in names if n in skip], dirs_exist_ok=True)
 
 
-def font_faces(out: Path) -> str:
-    family = json.loads(re.search(r"export default (\{.*\})\s*;?\s*$", (REPO / "kit/generated/themes.js").read_text(), re.S).group(1)) \
+def theme_data_file(portable: bool) -> Path:
+    local = REPO / "kit/generated/local/themes.js"
+    return local if local.is_file() and not portable else REPO / "kit/generated/themes.js"
+
+
+def font_faces(out: Path, portable: bool) -> str:
+    family = json.loads(re.search(r"export default (\{.*\})\s*;?\s*$", theme_data_file(portable).read_text(), re.S).group(1)) \
         .get("machine", {}).get("fontFamily", "JetBrainsMono Nerd Font")
     faces = []
     for weight, style in ((400, "Regular"), (700, "Bold")):
@@ -106,6 +116,7 @@ def main() -> None:
     ap.add_argument("--zoom", type=int, help="zoom percent")
     ap.add_argument("--view", help="named view to open instead, e.g. r3-compare (see OPE_VIEWS)")
     ap.add_argument("--no-font", action="store_true", help="don't embed the shell font")
+    ap.add_argument("--portable", action="store_true", help="only the committed snapshot of Omarchy's system themes, not this machine's")
     args = ap.parse_args()
 
     rounds = [r.strip() for r in (args.rounds or args.round).split(",") if r.strip()]
@@ -132,7 +143,9 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
 
     for rel in COPY:
-        copy_tree(REPO / rel, out / rel)
+        copy_tree(REPO / rel, out / rel, PORTABLE_SKIP if args.portable else SKIP)
+    if not args.portable and (REPO / "assets/local").is_dir() and (REPO / "kit/generated/local").is_dir():
+        copy_tree(REPO / "assets/local", out / "assets/local")
     for rid in rounds:
         copy_tree(REPO / "mockups" / rid, out / "mockups" / rid)
 
@@ -161,7 +174,7 @@ def main() -> None:
         sys.exit(f"bundle: no view {args.view!r}; views: {', '.join(views)}")
     start = args.view or (f"{names[args.round]}-{variant}" if variant else names[args.round])
 
-    faces = "" if args.no_font else font_faces(out)
+    faces = "" if args.no_font else font_faces(out, args.portable)
     boot = (
         "<script>\n"
         "// scripts/bundle.py: state stays in memory; the URL carries only #view.\n"

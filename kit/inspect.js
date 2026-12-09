@@ -1,6 +1,6 @@
 // Reads the QML type tags (kit/core.js `tag` / `typed`) back from rendered
 // nodes: the workbench inspector (Alt+hover) and scripts/spec.py both go
-// through here, so the names Miguel uses in feedback are the names the port
+// through here, so the names reviewers use in feedback are the names the port
 // uses. Explorer-only; never ported.
 //
 //   describe(node, origin)  { type, bases, props, x, y, w, h, text? }

@@ -1,4 +1,4 @@
-// Omatinta's current Generate view, rebuilt from ~/dev/linux/omatinta/qml/views
+// Omatinta's current Generate view, rebuilt from qml/views in https://github.com/miguelcorderocollar/omatinta
 // (AppContent, AppHeader, GenerateForm, SourceImages, PromptInput,
 // ColorSwatch, OutputSelector, ResultView, ResultActions, FooterBar).
 // Structure, spacing and colors follow those files one to one; the demo data
