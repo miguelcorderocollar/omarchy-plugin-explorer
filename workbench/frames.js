@@ -21,7 +21,13 @@ export const FRAMES = [
   { id: "bare-auto", title: "Bare (content size)", kind: "bare", width: 600, height: 400, autoHeight: true },
 ];
 
+// Any `window-<W>x<H>` / `bare-<W>x<H>` id works too (scripts/compare.py
+// sizes the frame from the screenshot it compares against).
 export function frameById(id, extra = []) {
   const all = [...extra, ...FRAMES];
-  return all.find((f) => f.id === id) || all[0];
+  const found = all.find((f) => f.id === id);
+  if (found) return found;
+  const m = /^(window|bare)-(\d+)x(\d+)$/.exec(id || "");
+  if (m) return { id, title: `${m[1] === "window" ? "Window" : "Bare"} ${m[2]}×${m[3]}`, kind: m[1], width: Number(m[2]), height: Number(m[3]) };
+  return all[0];
 }

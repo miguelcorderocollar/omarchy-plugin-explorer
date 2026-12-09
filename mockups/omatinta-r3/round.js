@@ -395,6 +395,8 @@ export default {
   title: "Omatinta · round 3 states",
   description: "Studio layout settled; this round tests the real state model: auto-save, stop on first failure, save failure, upscaling stage, edit kept after upscale failure, new recipe after a prompt edit. One paid path per output; prices are in button labels. Narrow: &frame=window-580x520.",
   frame: "window-940x900",
+  // Prev / Next (←/→) walk the states in story order.
+  flow: ["c", "a", "b", "d"],
   state: BASE,
   variants: [
     { id: "a", title: "A · Running (output 4 upscaling)",

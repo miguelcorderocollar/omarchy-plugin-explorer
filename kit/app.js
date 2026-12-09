@@ -8,10 +8,54 @@ import { renderWith } from "./core.js";
 export { THEMES };
 export const themeById = (id) => THEMES.themes.find((t) => t.id === id);
 
+// ---------------------------------------------------------------- URL state
+// Pages read and write their query through here, so they also work where the
+// URL can't change (a bundled page in a sandboxed iframe, scripts/bundle.py).
+// State lives in memory, seeded in order from window.OPE_DEFAULTS (a query
+// string), the hash (a named view from window.OPE_VIEWS, or a query-shaped
+// hash), then the query string. Writes go back to the URL when the browser
+// allows it: the query string normally; in a bundle (window.OPE_BUNDLE) the
+// best-matching named view as `#name`, since only a plain hash survives there.
+function seed() {
+  const q = new URLSearchParams(globalThis.OPE_DEFAULTS || "");
+  const merge = (src) => { for (const [k, v] of new URLSearchParams(src)) q.set(k, v); };
+  let hash = "";
+  try { hash = decodeURIComponent(location.hash.slice(1)); } catch { hash = location.hash.slice(1); }
+  if (hash) merge(globalThis.OPE_VIEWS?.[hash] ?? (hash.includes("=") ? hash : ""));
+  merge(location.search);
+  return q;
+}
+let STATE = seed();
+export const urlState = () => new URLSearchParams(STATE);
+export function reseedUrlState() { STATE = seed(); }
+// The named view (window.OPE_VIEWS) that matches the state most specifically.
+export function viewNameFor(q = STATE) {
+  let best = null, bestKeys = -1;
+  for (const [name, view] of Object.entries(globalThis.OPE_VIEWS || {})) {
+    const v = new URLSearchParams(view);
+    const keys = [...v.keys()];
+    const ok = keys.every((k) => (q.get(k) ?? (k === "view" ? "single" : "")) === v.get(k)) && (v.get("view") ?? "single") === (q.get("view") || "single");
+    if (ok && keys.length > bestKeys) { best = name; bestKeys = keys.length; }
+  }
+  return best;
+}
+export function writeUrlState(q) {
+  STATE = new URLSearchParams(q);
+  try {
+    if (globalThis.OPE_BUNDLE) {
+      const name = viewNameFor(STATE);
+      history.replaceState(null, "", name ? "#" + name : location.pathname);
+    } else {
+      const s = STATE.toString();
+      history.replaceState(null, "", (s ? "?" + s : location.pathname) + location.hash);
+    }
+  } catch { /* sandboxed iframe: keep the state in memory only */ }
+}
+
 // Knobs a page can set. `radius` simulates Hyprland decoration:rounding,
 // `base` the shell font base-size (blank = theme/user shell.toml), `gaps`
 // Hyprland gaps_out.
-export function readKnobs(search = location.search) {
+export function readKnobs(search = urlState()) {
   const q = new URLSearchParams(search);
   const m = THEMES.machine || {};
   const num = (k, d) => (q.has(k) && q.get(k) !== "" ? Number(q.get(k)) : d);
@@ -32,7 +76,7 @@ export function readKnobs(search = location.search) {
 }
 
 export function writeKnobs(knobs, extra = {}) {
-  const q = new URLSearchParams(location.search);
+  const q = urlState();
   const set = (k, v, d) => (v === d || v === "" || v === undefined ? q.delete(k) : q.set(k, String(v)));
   set("theme", knobs.theme, null);
   set("radius", knobs.radius, null);
@@ -41,7 +85,7 @@ export function writeKnobs(knobs, extra = {}) {
   set("user", knobs.user ? "" : "0", "");
   set("motion", knobs.motion ? "" : "0", "");
   for (const [k, v] of Object.entries(extra)) set(k, v, "");
-  history.replaceState(null, "", "?" + q.toString());
+  writeUrlState(q);
 }
 
 export function tokensFor(knobs, themeId = knobs.theme) {

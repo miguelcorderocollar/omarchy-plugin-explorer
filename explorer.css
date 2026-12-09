@@ -30,3 +30,14 @@ body.ope-capture .ope-caption.ope-title { font-weight: 600; color: #e2e4e8; }
 .ope-frame { background: transparent !important; }
 .ope-screen { position: relative; overflow: hidden; background: repeating-linear-gradient(135deg, #24262b 0 12px, #202226 12px 24px); }
 .ope-toolbar select[multiple] { vertical-align: top; }
+
+/* Workbench inspector (Alt+hover / Inspect) and flow controls. */
+.ope-inspect-box { position: fixed; z-index: 3000; pointer-events: none; outline: 2px solid #ff4fa3; outline-offset: -1px; background: rgba(255, 79, 163, 0.08); display: none; }
+.ope-inspect-info { position: fixed; z-index: 3001; pointer-events: none; display: none; max-width: 420px; padding: 8px 10px; border-radius: 6px; background: #101114ee; color: #e2e4e8; border: 1px solid #ff4fa3; font: 12px/1.45 ui-monospace, monospace; box-shadow: 0 4px 18px #0008; }
+.ope-inspect-info b { color: #9aa0aa; font-weight: 500; margin-right: 4px; }
+.ope-inspect-info span { color: #9aa0aa; }
+.ope-inspect-type { font-weight: 700; color: #ff8cc4; margin: 2px 0 4px; }
+.ope-inspect-crumbs { color: #9aa0aa; font-size: 11px; }
+.ope-inspect-hint { color: #6d727c; font-size: 11px; margin-top: 4px; }
+.ope-flow-step { color: var(--ope-dim); font-variant-numeric: tabular-nums; }
+.ope-toolbar button:disabled { opacity: 0.4; cursor: default; }
